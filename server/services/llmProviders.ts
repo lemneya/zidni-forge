@@ -15,6 +15,8 @@ export type LLMProviderId =
   | "gemini-flash"
   | "llama-3-70b"
   | "mistral-large"
+  | "glm-4"
+  | "glm-4-flash"
   | "default";
 
 export interface LLMProvider {
@@ -159,6 +161,32 @@ export const LLM_PROVIDERS: Record<LLMProviderId, LLMProvider> = {
     cost: "medium",
     available: false, // Not yet integrated
     icon: "🌬️"
+  },
+  
+  "glm-4": {
+    id: "glm-4",
+    name: "GLM-4",
+    company: "Zhipu AI",
+    description: "Zhipu AI's flagship model with exceptional reasoning and coding capabilities at competitive pricing. Excels at complex problem-solving, code generation, and logical analysis.",
+    strengths: ["reasoning", "coding", "analysis", "math", "cost-effective", "multilingual", "long-context"],
+    bestFor: ["sage", "builder", "critic"],
+    speed: "medium",
+    cost: "low",
+    available: true,
+    icon: "🔮"
+  },
+  
+  "glm-4-flash": {
+    id: "glm-4-flash",
+    name: "GLM-4 Flash",
+    company: "Zhipu AI",
+    description: "Ultra-fast version of GLM-4 optimized for speed while maintaining strong reasoning. Ideal for real-time applications and high-volume tasks.",
+    strengths: ["speed", "reasoning", "coding", "efficiency", "cost-effective"],
+    bestFor: ["builder", "advocate", "guard"],
+    speed: "fast",
+    cost: "low",
+    available: true,
+    icon: "⚡"
   }
 };
 
@@ -180,12 +208,14 @@ export function getAvailableLLMs(): LLMProvider[] {
 }
 
 // Default LLM assignments for each agent
+// GLM-4 is used as the primary default due to its excellent reasoning/coding at low cost
+// GLM-4 Flash is used for speed-critical roles
 export const DEFAULT_AGENT_LLMS: Record<string, LLMProviderId> = {
-  sage: "default",
-  critic: "default",
-  builder: "default",
-  guard: "default",
-  advocate: "default"
+  sage: "glm-4",        // GLM-4 excels at reasoning and analysis
+  critic: "glm-4",      // GLM-4 provides thorough critique capabilities
+  builder: "glm-4",     // GLM-4 has strong coding abilities
+  guard: "glm-4-flash", // GLM-4 Flash for fast rule validation
+  advocate: "glm-4-flash" // GLM-4 Flash for quick user advocacy
 };
 
 // Agent LLM configuration for a council session

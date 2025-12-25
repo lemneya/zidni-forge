@@ -30,6 +30,30 @@ describe("LLM Providers Configuration", () => {
       expect(LLM_PROVIDERS["claude-3-opus"].company).toBe("Anthropic");
     });
 
+    it("should have GLM-4 providers from Zhipu AI", () => {
+      expect(LLM_PROVIDERS["glm-4"]).toBeDefined();
+      expect(LLM_PROVIDERS["glm-4-flash"]).toBeDefined();
+      expect(LLM_PROVIDERS["glm-4"].company).toBe("Zhipu AI");
+      expect(LLM_PROVIDERS["glm-4-flash"].company).toBe("Zhipu AI");
+      expect(LLM_PROVIDERS["glm-4"].available).toBe(true);
+      expect(LLM_PROVIDERS["glm-4-flash"].available).toBe(true);
+    });
+
+    it("should have GLM-4 with strong reasoning and coding strengths", () => {
+      const glm4 = LLM_PROVIDERS["glm-4"];
+      expect(glm4.strengths).toContain("reasoning");
+      expect(glm4.strengths).toContain("coding");
+      expect(glm4.strengths).toContain("cost-effective");
+      expect(glm4.cost).toBe("low");
+    });
+
+    it("should have GLM-4 Flash optimized for speed", () => {
+      const glm4Flash = LLM_PROVIDERS["glm-4-flash"];
+      expect(glm4Flash.speed).toBe("fast");
+      expect(glm4Flash.cost).toBe("low");
+      expect(glm4Flash.strengths).toContain("speed");
+    });
+
     it("should have all required properties for each provider", () => {
       Object.values(LLM_PROVIDERS).forEach(provider => {
         expect(provider.id).toBeDefined();
@@ -58,6 +82,17 @@ describe("LLM Providers Configuration", () => {
       Object.values(DEFAULT_AGENT_LLMS).forEach(llmId => {
         expect(LLM_PROVIDERS[llmId]).toBeDefined();
       });
+    });
+
+    it("should use GLM-4 as default for reasoning-heavy agents", () => {
+      expect(DEFAULT_AGENT_LLMS.sage).toBe("glm-4");
+      expect(DEFAULT_AGENT_LLMS.critic).toBe("glm-4");
+      expect(DEFAULT_AGENT_LLMS.builder).toBe("glm-4");
+    });
+
+    it("should use GLM-4 Flash as default for speed-critical agents", () => {
+      expect(DEFAULT_AGENT_LLMS.guard).toBe("glm-4-flash");
+      expect(DEFAULT_AGENT_LLMS.advocate).toBe("glm-4-flash");
     });
   });
 
@@ -174,10 +209,12 @@ describe("LLM Provider Properties", () => {
     // Fast models
     expect(LLM_PROVIDERS["gpt-4o-mini"].speed).toBe("fast");
     expect(LLM_PROVIDERS["claude-3-haiku"].speed).toBe("fast");
+    expect(LLM_PROVIDERS["glm-4-flash"].speed).toBe("fast");
     
     // Medium models
     expect(LLM_PROVIDERS["gpt-4o"].speed).toBe("medium");
     expect(LLM_PROVIDERS["claude-3-sonnet"].speed).toBe("medium");
+    expect(LLM_PROVIDERS["glm-4"].speed).toBe("medium");
     
     // Slow models (most capable)
     expect(LLM_PROVIDERS["claude-3-opus"].speed).toBe("slow");
@@ -195,5 +232,50 @@ describe("LLM Provider Properties", () => {
     
     // Claude Opus should be good for critic (careful analysis)
     expect(LLM_PROVIDERS["claude-3-opus"].bestFor).toContain("critic");
+    
+    // GLM-4 should be good for sage, builder, and critic
+    expect(LLM_PROVIDERS["glm-4"].bestFor).toContain("sage");
+    expect(LLM_PROVIDERS["glm-4"].bestFor).toContain("builder");
+    expect(LLM_PROVIDERS["glm-4"].bestFor).toContain("critic");
+    
+    // GLM-4 Flash should be good for builder, advocate, and guard
+    expect(LLM_PROVIDERS["glm-4-flash"].bestFor).toContain("builder");
+    expect(LLM_PROVIDERS["glm-4-flash"].bestFor).toContain("advocate");
+    expect(LLM_PROVIDERS["glm-4-flash"].bestFor).toContain("guard");
+  });
+});
+
+describe("GLM-4 Integration", () => {
+  it("should be recommended for sage agent", () => {
+    const recommendations = getRecommendedLLMsForAgent("sage");
+    const hasGLM4 = recommendations.some(p => p.id === "glm-4");
+    expect(hasGLM4).toBe(true);
+  });
+
+  it("should be recommended for builder agent", () => {
+    const recommendations = getRecommendedLLMsForAgent("builder");
+    const hasGLM4 = recommendations.some(p => p.id === "glm-4");
+    const hasGLM4Flash = recommendations.some(p => p.id === "glm-4-flash");
+    expect(hasGLM4).toBe(true);
+    expect(hasGLM4Flash).toBe(true);
+  });
+
+  it("should be recommended for critic agent", () => {
+    const recommendations = getRecommendedLLMsForAgent("critic");
+    const hasGLM4 = recommendations.some(p => p.id === "glm-4");
+    expect(hasGLM4).toBe(true);
+  });
+
+  it("should be cost-effective compared to GPT-4o", () => {
+    expect(LLM_PROVIDERS["glm-4"].cost).toBe("low");
+    expect(LLM_PROVIDERS["gpt-4o"].cost).toBe("high");
+  });
+
+  it("should have math as a strength for GLM-4", () => {
+    expect(LLM_PROVIDERS["glm-4"].strengths).toContain("math");
+  });
+
+  it("should support long context for GLM-4", () => {
+    expect(LLM_PROVIDERS["glm-4"].strengths).toContain("long-context");
   });
 });

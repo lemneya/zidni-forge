@@ -257,13 +257,13 @@ export default function Council() {
   const [activeSessionId, setActiveSessionId] = useState<number | null>(null);
   const [showLLMConfig, setShowLLMConfig] = useState(false);
   
-  // LLM Configuration State
+  // LLM Configuration State - GLM-4 as default for cost-effective reasoning
   const [llmConfig, setLLMConfig] = useState({
-    sage: "default",
-    critic: "default",
-    builder: "default",
-    guard: "default",
-    advocate: "default"
+    sage: "glm-4",
+    critic: "glm-4",
+    builder: "glm-4",
+    guard: "glm-4-flash",
+    advocate: "glm-4-flash"
   });
   
   // Queries
@@ -628,6 +628,20 @@ export default function Council() {
                             })}
                           >
                             Fast & Efficient
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            className="border-purple-500/50 text-purple-400 hover:bg-purple-500/10"
+                            onClick={() => setLLMConfig({
+                              sage: "glm-4",
+                              critic: "glm-4",
+                              builder: "glm-4",
+                              guard: "glm-4-flash",
+                              advocate: "glm-4-flash"
+                            })}
+                          >
+                            🔮 GLM-4 (Best Value)
                           </Button>
                         </div>
                       </div>

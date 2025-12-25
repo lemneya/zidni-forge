@@ -206,3 +206,10 @@
 - [x] DNA selection in project creation
 - [x] DNA compatibility checker
 - [x] Tests for DNA Bank service (27 tests passing)
+
+## GLM-4 Integration
+- [x] Add GLM-4 to LLM Providers registry
+- [x] Configure GLM-4 as default for cost-effective reasoning/coding
+- [x] Map GLM-4 to appropriate Council agents
+- [x] Update agent recommendations
+- [x] Test GLM-4 integration (132 tests passing)
