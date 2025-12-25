@@ -9,6 +9,8 @@ import { createBlockAssembler, BLOCK_TEMPLATES } from "./services/blockAssembler
 import { createGenerationPipeline, generateCode, getSolutionOptions } from "./services/generationPipeline";
 import { CouncilOfFive, AGENT_PERSONAS, runCouncilReview } from "./services/councilOfFive";
 import { LLM_PROVIDERS, getAvailableLLMs, getRecommendedLLMsForAgent, validateAgentLLMConfig, type AgentLLMConfig, type LLMProviderId } from "./services/llmProviders";
+import { createAppDNAService } from "./services/appDnaService";
+import { githubImporter } from "./services/githubImporter";
 
 export const appRouter = router({
   system: systemRouter,
@@ -622,6 +624,237 @@ export const appRouter = router({
       .input(z.object({ sessionId: z.number() }))
       .query(async ({ input }) => {
         return db.getVotesBySession(input.sessionId);
+      }),
+  }),
+
+  // ============================================
+  // APP DNA - Learning System
+  // ============================================
+  appDna: router({
+    // Get full App DNA profile
+    getProfile: protectedProcedure.query(async ({ ctx }) => {
+      const service = createAppDNAService(ctx.user.id);
+      return service.getProfile();
+    }),
+
+    // Get preferences
+    getPreferences: protectedProcedure.query(async ({ ctx }) => {
+      const service = createAppDNAService(ctx.user.id);
+      return service.getPreferences();
+    }),
+
+    // Get patterns
+    getPatterns: protectedProcedure.query(async ({ ctx }) => {
+      const service = createAppDNAService(ctx.user.id);
+      return service.getPatterns();
+    }),
+
+    // Get conventions
+    getConventions: protectedProcedure.query(async ({ ctx }) => {
+      const service = createAppDNAService(ctx.user.id);
+      return service.getConventions();
+    }),
+
+    // Set a preference
+    setPreference: protectedProcedure
+      .input(z.object({
+        category: z.enum(["stack_preference", "pattern_preference", "decision_preference", "naming_preference", "structure_preference"]),
+        key: z.string(),
+        value: z.string(),
+        confidence: z.number().min(0).max(100).optional()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const service = createAppDNAService(ctx.user.id);
+        await service.setPreference(input.category, input.key, input.value, input.confidence);
+        return { success: true };
+      }),
+
+    // Add a pattern
+    addPattern: protectedProcedure
+      .input(z.object({
+        name: z.string(),
+        description: z.string().optional(),
+        category: z.enum(["authentication", "state_management", "api_calls", "ui_components", "navigation", "data_models", "error_handling", "testing", "other"]),
+        framework: z.string().optional(),
+        codeTemplate: z.string(),
+        variables: z.array(z.string()).optional()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const service = createAppDNAService(ctx.user.id);
+        const id = await service.addPattern(input);
+        return { id };
+      }),
+
+    // Delete a pattern
+    deletePattern: protectedProcedure
+      .input(z.object({ patternId: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const service = createAppDNAService(ctx.user.id);
+        await service.deletePattern(input.patternId);
+        return { success: true };
+      }),
+
+    // Add a convention
+    addConvention: protectedProcedure
+      .input(z.object({
+        type: z.enum(["naming", "file_structure", "imports", "comments", "formatting", "architecture"]),
+        key: z.string(),
+        value: z.string(),
+        examples: z.array(z.string()).optional()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const service = createAppDNAService(ctx.user.id);
+        const id = await service.addConvention(input);
+        return { id };
+      }),
+
+    // Delete a convention
+    deleteConvention: protectedProcedure
+      .input(z.object({ conventionId: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const service = createAppDNAService(ctx.user.id);
+        await service.deleteConvention(input.conventionId);
+        return { success: true };
+      }),
+
+    // Build generation context with App DNA
+    buildContext: protectedProcedure
+      .input(z.object({
+        projectStack: z.string(),
+        projectName: z.string(),
+        prompt: z.string()
+      }))
+      .query(async ({ ctx, input }) => {
+        const service = createAppDNAService(ctx.user.id);
+        return service.buildGenerationContext(input);
+      }),
+
+    // Export profile as JSON
+    exportProfile: protectedProcedure.query(async ({ ctx }) => {
+      const service = createAppDNAService(ctx.user.id);
+      return service.exportProfile();
+    }),
+
+    // Import profile from JSON
+    importProfile: protectedProcedure
+      .input(z.object({ jsonData: z.string() }))
+      .mutation(async ({ ctx, input }) => {
+        const service = createAppDNAService(ctx.user.id);
+        return service.importProfile(input.jsonData);
+      }),
+
+    // Get learning history
+    getLearningHistory: protectedProcedure
+      .input(z.object({ limit: z.number().optional() }))
+      .query(async ({ ctx, input }) => {
+        return db.getAppDnaLearningHistoryByUser(ctx.user.id, input.limit);
+      }),
+  }),
+
+  // ============================================
+  // GITHUB IMPORTS
+  // ============================================
+  github: router({
+    // Preview import without actually importing
+    previewImport: protectedProcedure
+      .input(z.object({ repoUrl: z.string() }))
+      .query(async ({ input }) => {
+        return githubImporter.previewImport(input.repoUrl);
+      }),
+
+    // Import templates from GitHub
+    importFromGitHub: protectedProcedure
+      .input(z.object({
+        repoUrl: z.string(),
+        branch: z.string().optional(),
+        subPath: z.string().optional(),
+        targetCategory: z.string().optional()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // Create import record
+        const repo = githubImporter.parseGitHubUrl(input.repoUrl);
+        if (!repo) throw new Error("Invalid GitHub URL");
+
+        const importId = await db.createGithubImport({
+          userId: ctx.user.id,
+          repoOwner: repo.owner,
+          repoName: repo.name,
+          branch: input.branch || null,
+          subPath: input.subPath || null,
+          status: "importing"
+        });
+
+        try {
+          // Perform import
+          const result = await githubImporter.importFromGitHub(input.repoUrl, {
+            branch: input.branch,
+            subPath: input.subPath,
+            targetCategory: input.targetCategory
+          });
+
+          // Save imported templates
+          for (const template of result.templates) {
+            const templateId = await db.createImportedTemplate({
+              importId,
+              userId: ctx.user.id,
+              name: template.name,
+              description: template.description,
+              category: template.category,
+              framework: template.framework,
+              filesCount: template.files.length,
+              variables: template.variables
+            });
+
+            // Save template files
+            for (const file of template.files) {
+              await db.createTemplateFile({
+                templateId,
+                path: file.path,
+                content: file.content,
+                isTemplate: file.isTemplate,
+                variables: file.variables
+              });
+            }
+          }
+
+          // Update import status
+          await db.updateGithubImport(importId, {
+            status: "completed",
+            filesImported: result.stats.filesImported,
+            variablesDetected: result.stats.variablesDetected,
+            framework: result.stats.framework,
+            completedAt: new Date()
+          });
+
+          return {
+            importId,
+            ...result
+          };
+
+        } catch (error) {
+          await db.updateGithubImport(importId, {
+            status: "failed",
+            errorMessage: error instanceof Error ? error.message : String(error)
+          });
+          throw error;
+        }
+      }),
+
+    // Get import history
+    getImports: protectedProcedure.query(async ({ ctx }) => {
+      return db.getGithubImportsByUser(ctx.user.id);
+    }),
+
+    // Get imported templates
+    getTemplates: protectedProcedure.query(async ({ ctx }) => {
+      return db.getImportedTemplatesByUser(ctx.user.id);
+    }),
+
+    // Get template files
+    getTemplateFiles: protectedProcedure
+      .input(z.object({ templateId: z.number() }))
+      .query(async ({ input }) => {
+        return db.getTemplateFilesByTemplate(input.templateId);
       }),
   }),
 });

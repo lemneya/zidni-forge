@@ -97,12 +97,41 @@
 - [x] Update council service to use selected LLMs
 - [x] Quick presets (All Default, Premium Mix, Fast & Efficient)
 
-## Phase 3: App DNA + Personal DSL (Future)
-- [ ] App DNA profile storage
-- [ ] Pattern learning from past generations
-- [ ] Preference extraction
-- [ ] Personal DSL parser
-- [ ] DSL syntax highlighting
+## Phase 3: App DNA + Hygen Integration (COMPLETED)
+
+### Hygen Integration
+- [x] Install Hygen as dependency
+- [x] Create HygenService wrapper for programmatic usage
+- [x] Convert Block templates to Hygen format
+- [x] Integrate with Constitutional Gatekeeper validation
+
+### GitHub Template Import
+- [x] GitHub repo fetcher service
+- [x] Template parser (detect and convert to Hygen format)
+- [x] Import UI with repo URL input
+- [x] Template preview before import
+- [x] Store imported templates as Blocks
+
+### App DNA Learning System
+- [x] App DNA database schema (preferences, patterns, history)
+- [x] Preference categories (auth, state, UI, API, etc.)
+- [x] Learning service that analyzes past generations
+- [x] Pattern extraction from user modifications
+- [x] Confidence scoring for learned patterns
+
+### App DNA UI
+- [x] Preferences management page
+- [x] Pattern library viewer
+- [x] Learning history dashboard
+- [x] Manual preference override
+- [x] Import/export App DNA profile
+
+### Integration
+- [x] Inject App DNA into generation pipeline
+- [x] Pre-fill generation prompts with learned preferences
+- [x] Suggest blocks based on App DNA
+- [x] Track generation outcomes for learning
+- [x] Tests for App DNA service (8 tests passing)
 
 ## Phase 4: Capability Router (Future)
 - [ ] MiniMax integration for media

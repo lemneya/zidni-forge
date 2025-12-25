@@ -12,6 +12,7 @@
 import { invokeLLM } from "../_core/llm";
 import { ConstitutionalGatekeeper, createGatekeeper, FileChange, ValidationResult, PreEmptiveAnalysis } from "./constitutionalGatekeeper";
 import { BlockAssembler, createBlockAssembler, BlockMatch, BlockFile, AssemblyResult } from "./blockAssembler";
+import { AppDNAService, createAppDNAService } from "./appDnaService";
 import { Project, Generation, SolutionBlock } from "../../drizzle/schema";
 import * as db from "../db";
 
@@ -61,6 +62,7 @@ export interface SolutionOption {
 export class GenerationPipeline {
   private gatekeeper: ConstitutionalGatekeeper | null = null;
   private blockAssembler: BlockAssembler | null = null;
+  private appDna: AppDNAService | null = null;
   private project: Project | null = null;
 
   /**
@@ -73,9 +75,10 @@ export class GenerationPipeline {
       throw new Error("Project not found");
     }
 
-    // Initialize gatekeeper and block assembler
+    // Initialize gatekeeper, block assembler, and App DNA
     this.gatekeeper = await createGatekeeper(projectId);
     this.blockAssembler = await createBlockAssembler(userId);
+    this.appDna = await createAppDNAService(userId);
   }
 
   /**
@@ -124,7 +127,7 @@ export class GenerationPipeline {
       }
 
       // STEP 3: Build enhanced prompt
-      const enhancedPrompt = this.buildEnhancedPrompt(
+      const enhancedPrompt = await this.buildEnhancedPrompt(
         request.prompt,
         preEmptiveAnalysis,
         relevantBlocks
@@ -331,15 +334,60 @@ Respond in JSON format with an array of options.`
   /**
    * Build enhanced prompt with all context
    */
-  private buildEnhancedPrompt(
+  private async buildEnhancedPrompt(
     userPrompt: string,
     preEmptiveAnalysis: PreEmptiveAnalysis,
     relevantBlocks: BlockMatch[]
-  ): string {
+  ): Promise<string> {
     const sections: string[] = [];
 
     // Add constitutional rules context
     sections.push(this.gatekeeper!.buildPromptContext());
+
+    // Add App DNA context (patterns, conventions, preferences)
+    if (this.appDna) {
+      const dnaContext = await this.appDna.buildGenerationContext({
+        prompt: userPrompt,
+        projectStack: this.project!.stack,
+        projectName: this.project!.name
+      });
+      if (dnaContext) {
+        sections.push("=== YOUR APP DNA (Personal Coding Style) ===");
+        
+        // Add patterns
+        if (dnaContext.relevantPatterns.length > 0) {
+          sections.push("\n## Your Code Patterns:");
+          for (const pattern of dnaContext.relevantPatterns) {
+            sections.push(`- ${pattern.name} (${pattern.category}): ${pattern.description || 'No description'}`);
+            if (pattern.codeTemplate) {
+              sections.push("  Template:");
+              sections.push("  ```");
+              sections.push(pattern.codeTemplate.split('\n').map((l: string) => '  ' + l).join('\n'));
+              sections.push("  ```");
+            }
+          }
+        }
+        
+        // Add conventions
+        if (dnaContext.conventions.length > 0) {
+          sections.push("\n## Your Coding Conventions:");
+          for (const conv of dnaContext.conventions) {
+            sections.push(`- ${conv.type} | ${conv.key}: ${conv.value}`);
+          }
+        }
+        
+        // Add preferences
+        if (Object.keys(dnaContext.preferences).length > 0) {
+          sections.push("\n## Your Preferences:");
+          for (const [key, value] of Object.entries(dnaContext.preferences)) {
+            sections.push(`- ${key}: ${value}`);
+          }
+        }
+        
+        sections.push("\nIMPORTANT: Follow the user's App DNA patterns and conventions above.");
+        sections.push("=== END APP DNA ===\n");
+      }
+    }
 
     // Add block context
     if (relevantBlocks.length > 0) {

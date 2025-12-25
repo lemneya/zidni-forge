@@ -620,3 +620,267 @@ export async function getCouncilSessionsByProject(projectId: number): Promise<Co
     .where(eq(councilSessions.projectId, projectId))
     .orderBy(desc(councilSessions.createdAt));
 }
+
+// ============================================
+// APP DNA PATTERNS OPERATIONS
+// ============================================
+
+import {
+  InsertAppDnaPattern, appDnaPatterns, AppDnaPattern,
+  InsertAppDnaConvention, appDnaConventions, AppDnaConvention,
+  InsertAppDnaLearningHistory, appDnaLearningHistory, AppDnaLearningHistory,
+  InsertGithubImport, githubImports, GithubImport,
+  InsertImportedTemplate, importedTemplates, ImportedTemplate,
+  InsertTemplateFile, templateFiles, TemplateFile
+} from "../drizzle/schema";
+
+export async function createAppDnaPattern(pattern: InsertAppDnaPattern): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(appDnaPatterns).values(pattern);
+  return result[0].insertId;
+}
+
+export async function getAppDnaPatternsByUser(userId: number): Promise<AppDnaPattern[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(appDnaPatterns)
+    .where(and(
+      eq(appDnaPatterns.userId, userId),
+      eq(appDnaPatterns.isActive, true)
+    ))
+    .orderBy(desc(appDnaPatterns.usageCount));
+}
+
+export async function getAppDnaPatternById(patternId: number): Promise<AppDnaPattern | null> {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const result = await db.select().from(appDnaPatterns)
+    .where(eq(appDnaPatterns.id, patternId))
+    .limit(1);
+  
+  return result[0] || null;
+}
+
+export async function updateAppDnaPattern(patternId: number, data: Partial<InsertAppDnaPattern>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(appDnaPatterns).set(data).where(eq(appDnaPatterns.id, patternId));
+}
+
+export async function deleteAppDnaPattern(patternId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(appDnaPatterns)
+    .set({ isActive: false })
+    .where(eq(appDnaPatterns.id, patternId));
+}
+
+export async function incrementPatternUsage(userId: number, patternName: string, wasSuccessful: boolean) {
+  const db = await getDb();
+  if (!db) return;
+  
+  const patterns = await db.select().from(appDnaPatterns)
+    .where(and(
+      eq(appDnaPatterns.userId, userId),
+      eq(appDnaPatterns.name, patternName)
+    ))
+    .limit(1);
+  
+  if (patterns.length > 0) {
+    const pattern = patterns[0];
+    const newUsageCount = pattern.usageCount + 1;
+    const newSuccessRate = wasSuccessful 
+      ? Math.min(100, pattern.successRate + 1)
+      : Math.max(0, pattern.successRate - 5);
+    
+    await db.update(appDnaPatterns)
+      .set({ 
+        usageCount: newUsageCount,
+        successRate: newSuccessRate
+      })
+      .where(eq(appDnaPatterns.id, pattern.id));
+  }
+}
+
+// ============================================
+// APP DNA CONVENTIONS OPERATIONS
+// ============================================
+
+export async function createAppDnaConvention(convention: InsertAppDnaConvention): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(appDnaConventions).values(convention);
+  return result[0].insertId;
+}
+
+export async function getAppDnaConventionsByUser(userId: number): Promise<AppDnaConvention[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(appDnaConventions)
+    .where(eq(appDnaConventions.userId, userId))
+    .orderBy(desc(appDnaConventions.confidence));
+}
+
+export async function updateAppDnaConvention(conventionId: number, data: Partial<InsertAppDnaConvention>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(appDnaConventions).set(data).where(eq(appDnaConventions.id, conventionId));
+}
+
+export async function deleteAppDnaConvention(conventionId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(appDnaConventions).where(eq(appDnaConventions.id, conventionId));
+}
+
+// ============================================
+// APP DNA LEARNING HISTORY OPERATIONS
+// ============================================
+
+export async function createAppDnaLearningHistory(history: InsertAppDnaLearningHistory): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(appDnaLearningHistory).values(history);
+  return result[0].insertId;
+}
+
+export async function getAppDnaLearningHistoryByUser(userId: number, limit = 50): Promise<AppDnaLearningHistory[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(appDnaLearningHistory)
+    .where(eq(appDnaLearningHistory.userId, userId))
+    .orderBy(desc(appDnaLearningHistory.createdAt))
+    .limit(limit);
+}
+
+export async function increasePreferenceConfidence(userId: number, key: string, amount: number) {
+  const db = await getDb();
+  if (!db) return;
+  
+  const prefs = await db.select().from(appDna)
+    .where(and(
+      eq(appDna.userId, userId),
+      eq(appDna.key, key)
+    ))
+    .limit(1);
+  
+  if (prefs.length > 0) {
+    const pref = prefs[0];
+    const newConfidence = Math.min(100, pref.confidence + amount);
+    
+    await db.update(appDna)
+      .set({ confidence: newConfidence })
+      .where(eq(appDna.id, pref.id));
+  }
+}
+
+// ============================================
+// GITHUB IMPORTS OPERATIONS
+// ============================================
+
+export async function createGithubImport(importData: InsertGithubImport): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(githubImports).values(importData);
+  return result[0].insertId;
+}
+
+export async function getGithubImportsByUser(userId: number): Promise<GithubImport[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(githubImports)
+    .where(eq(githubImports.userId, userId))
+    .orderBy(desc(githubImports.createdAt));
+}
+
+export async function updateGithubImport(importId: number, data: Partial<InsertGithubImport>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(githubImports).set(data).where(eq(githubImports.id, importId));
+}
+
+// ============================================
+// IMPORTED TEMPLATES OPERATIONS
+// ============================================
+
+export async function createImportedTemplate(template: InsertImportedTemplate): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(importedTemplates).values(template);
+  return result[0].insertId;
+}
+
+export async function getImportedTemplatesByUser(userId: number): Promise<ImportedTemplate[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(importedTemplates)
+    .where(and(
+      eq(importedTemplates.userId, userId),
+      eq(importedTemplates.isActive, true)
+    ))
+    .orderBy(desc(importedTemplates.usageCount));
+}
+
+export async function getImportedTemplateById(templateId: number): Promise<ImportedTemplate | null> {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const result = await db.select().from(importedTemplates)
+    .where(eq(importedTemplates.id, templateId))
+    .limit(1);
+  
+  return result[0] || null;
+}
+
+export async function incrementTemplateUsage(templateId: number) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.update(importedTemplates)
+    .set({ usageCount: sql`${importedTemplates.usageCount} + 1` })
+    .where(eq(importedTemplates.id, templateId));
+}
+
+// ============================================
+// TEMPLATE FILES OPERATIONS
+// ============================================
+
+export async function createTemplateFile(file: InsertTemplateFile): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(templateFiles).values(file);
+  return result[0].insertId;
+}
+
+export async function getTemplateFilesByTemplate(templateId: number): Promise<TemplateFile[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(templateFiles)
+    .where(eq(templateFiles.templateId, templateId));
+}
+
+export async function deleteTemplateFiles(templateId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(templateFiles).where(eq(templateFiles.templateId, templateId));
+}

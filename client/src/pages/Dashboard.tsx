@@ -14,7 +14,8 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
-  Users
+  Users,
+  Dna
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -89,6 +90,12 @@ export default function Dashboard() {
             <div className="nav-item">
               <Users className="w-5 h-5" />
               <span>Council of Five</span>
+            </div>
+          </Link>
+          <Link href="/app-dna">
+            <div className="nav-item">
+              <Dna className="w-5 h-5" />
+              <span>App DNA</span>
             </div>
           </Link>
         </nav>

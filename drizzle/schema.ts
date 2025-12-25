@@ -339,3 +339,150 @@ export const councilVotes = mysqlTable("council_votes", {
 
 export type CouncilVote = typeof councilVotes.$inferSelect;
 export type InsertCouncilVote = typeof councilVotes.$inferInsert;
+
+/**
+ * App DNA Patterns - Learned code patterns from user's projects
+ */
+export const appDnaPatterns = mysqlTable("app_dna_patterns", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 128 }).notNull(),
+  description: text("description"),
+  category: mysqlEnum("category", [
+    "authentication",
+    "state_management", 
+    "api_calls",
+    "ui_components",
+    "navigation",
+    "data_models",
+    "error_handling",
+    "testing",
+    "other"
+  ]).notNull(),
+  framework: varchar("framework", { length: 64 }),  // flutter, react, etc.
+  codeTemplate: text("codeTemplate").notNull(),
+  variables: json("variables"),  // Variables that can be customized
+  usageCount: int("usageCount").default(0).notNull(),
+  successRate: int("successRate").default(100).notNull(),  // 0-100
+  isActive: boolean("isActive").default(true).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type AppDnaPattern = typeof appDnaPatterns.$inferSelect;
+export type InsertAppDnaPattern = typeof appDnaPatterns.$inferInsert;
+
+/**
+ * App DNA Conventions - User's coding conventions
+ */
+export const appDnaConventions = mysqlTable("app_dna_conventions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  conventionType: mysqlEnum("conventionType", [
+    "naming",           // Variable/function naming
+    "file_structure",   // How files are organized
+    "imports",          // Import ordering/grouping
+    "comments",         // Comment style
+    "formatting",       // Code formatting preferences
+    "architecture"      // Architectural patterns
+  ]).notNull(),
+  key: varchar("key", { length: 128 }).notNull(),
+  value: text("value").notNull(),
+  examples: json("examples"),  // Example usages
+  confidence: int("confidence").default(50).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type AppDnaConvention = typeof appDnaConventions.$inferSelect;
+export type InsertAppDnaConvention = typeof appDnaConventions.$inferInsert;
+
+/**
+ * App DNA Learning History - Track what the system learned from
+ */
+export const appDnaLearningHistory = mysqlTable("app_dna_learning_history", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  sourceType: mysqlEnum("sourceType", [
+    "generation",       // Learned from a generation
+    "modification",     // User modified generated code
+    "import",           // Imported from GitHub
+    "manual",           // User manually added
+    "feedback"          // User gave explicit feedback
+  ]).notNull(),
+  sourceId: int("sourceId"),  // ID of the source (generation, import, etc.)
+  learnedItem: text("learnedItem").notNull(),  // What was learned
+  category: varchar("category", { length: 64 }).notNull(),
+  confidence: int("confidence").default(50).notNull(),
+  wasApplied: boolean("wasApplied").default(false).notNull(),
+  wasSuccessful: boolean("wasSuccessful"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type AppDnaLearningHistory = typeof appDnaLearningHistory.$inferSelect;
+export type InsertAppDnaLearningHistory = typeof appDnaLearningHistory.$inferInsert;
+
+/**
+ * GitHub Imports - Track imported templates from GitHub
+ */
+export const githubImports = mysqlTable("github_imports", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  repoOwner: varchar("repoOwner", { length: 128 }).notNull(),
+  repoName: varchar("repoName", { length: 128 }).notNull(),
+  branch: varchar("branch", { length: 64 }),
+  subPath: varchar("subPath", { length: 255 }),
+  framework: varchar("framework", { length: 64 }),
+  filesImported: int("filesImported").default(0).notNull(),
+  variablesDetected: int("variablesDetected").default(0).notNull(),
+  status: mysqlEnum("status", [
+    "pending",
+    "importing",
+    "completed",
+    "failed"
+  ]).default("pending").notNull(),
+  errorMessage: text("errorMessage"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  completedAt: timestamp("completedAt"),
+});
+
+export type GithubImport = typeof githubImports.$inferSelect;
+export type InsertGithubImport = typeof githubImports.$inferInsert;
+
+/**
+ * Imported Templates - Templates from GitHub imports
+ */
+export const importedTemplates = mysqlTable("imported_templates", {
+  id: int("id").autoincrement().primaryKey(),
+  importId: int("importId").notNull(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  category: varchar("category", { length: 64 }).notNull(),
+  framework: varchar("framework", { length: 64 }),
+  filesCount: int("filesCount").default(0).notNull(),
+  variables: json("variables"),  // Template variables
+  isActive: boolean("isActive").default(true).notNull(),
+  usageCount: int("usageCount").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ImportedTemplate = typeof importedTemplates.$inferSelect;
+export type InsertImportedTemplate = typeof importedTemplates.$inferInsert;
+
+/**
+ * Template Files - Individual files within imported templates
+ */
+export const templateFiles = mysqlTable("template_files", {
+  id: int("id").autoincrement().primaryKey(),
+  templateId: int("templateId").notNull(),
+  path: varchar("path", { length: 512 }).notNull(),
+  content: text("content").notNull(),
+  isTemplate: boolean("isTemplate").default(false).notNull(),  // Has template variables
+  variables: json("variables"),  // Variables in this file
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type TemplateFile = typeof templateFiles.$inferSelect;
+export type InsertTemplateFile = typeof templateFiles.$inferInsert;
