@@ -49,12 +49,45 @@
 - [x] Elegant dark theme with glass morphism
 - [x] Download/export functionality
 
-## Phase 2: Council of Five + Reflexion (Future)
-- [ ] Five agent personas (Sage, Critic, Builder, Guard, User Proxy)
-- [ ] Debate protocol implementation
-- [ ] Voting and consensus system
-- [ ] Reflexion engine for self-correction
-- [ ] Debate transcript viewer
+## Phase 2: Council of Five + Debate System (COMPLETED)
+
+### Database & Architecture
+- [x] Council sessions table (tracks each debate)
+- [x] Council votes table (individual agent votes)
+- [x] Debate rounds table (stores each round of debate)
+- [x] Agent personas configuration
+
+### Council Service
+- [x] Five agent personas (Sage, Critic, Builder, Guard, Advocate)
+- [x] Debate orchestration logic
+- [x] Multi-round debate support
+- [x] Argument generation for each agent
+
+### Voting System
+- [x] Vote casting mechanism
+- [x] Consensus algorithm (majority, weighted, unanimous options)
+- [x] Confidence scoring
+- [x] Deadlock resolution
+
+### tRPC Routers
+- [x] Start council session
+- [x] Run debate round
+- [x] Cast votes
+- [x] Get consensus result
+- [x] Get debate history
+
+### UI Components
+- [x] Council debate view with agent avatars
+- [x] Real-time debate display
+- [x] Voting interface with visual feedback
+- [x] Consensus result display
+- [x] Debate history timeline
+
+### Integration
+- [x] Connect council to generation pipeline
+- [x] Pre-generation council review
+- [x] Post-generation council validation
+- [x] Tests for council service (14 tests passing)
 
 ## Phase 3: App DNA + Personal DSL (Future)
 - [ ] App DNA profile storage

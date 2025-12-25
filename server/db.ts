@@ -425,3 +425,198 @@ export async function getAppDnaByUser(userId: number) {
     .where(eq(appDna.userId, userId))
     .orderBy(desc(appDna.confidence));
 }
+
+// ============================================
+// COUNCIL OF FIVE OPERATIONS
+// ============================================
+
+import {
+  InsertCouncilSession, councilSessions, CouncilSession,
+  InsertCouncilAgent, councilAgents, CouncilAgent,
+  InsertDebateRound, debateRounds, DebateRound,
+  InsertDebateArgument, debateArguments, DebateArgument,
+  InsertCouncilVote, councilVotes, CouncilVote
+} from "../drizzle/schema";
+
+export async function createCouncilSession(session: InsertCouncilSession): Promise<CouncilSession> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(councilSessions).values(session);
+  const insertId = result[0].insertId;
+  
+  const created = await db.select().from(councilSessions)
+    .where(eq(councilSessions.id, insertId))
+    .limit(1);
+  return created[0];
+}
+
+export async function getCouncilSession(sessionId: number): Promise<CouncilSession | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(councilSessions)
+    .where(eq(councilSessions.id, sessionId))
+    .limit(1);
+  return result[0];
+}
+
+export async function getCouncilSessionsByGeneration(generationId: number): Promise<CouncilSession[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(councilSessions)
+    .where(eq(councilSessions.generationId, generationId))
+    .orderBy(desc(councilSessions.createdAt));
+}
+
+export async function updateCouncilSession(sessionId: number, data: Partial<InsertCouncilSession>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(councilSessions).set(data).where(eq(councilSessions.id, sessionId));
+}
+
+// Council Agents (personas)
+export async function getCouncilAgents(): Promise<CouncilAgent[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(councilAgents)
+    .where(eq(councilAgents.isActive, true));
+}
+
+export async function upsertCouncilAgent(agent: InsertCouncilAgent) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.insert(councilAgents).values(agent).onDuplicateKeyUpdate({
+    set: {
+      name: agent.name,
+      description: agent.description,
+      systemPrompt: agent.systemPrompt,
+      expertise: agent.expertise,
+      voteWeight: agent.voteWeight,
+      avatarEmoji: agent.avatarEmoji,
+      isActive: agent.isActive,
+      updatedAt: new Date()
+    }
+  });
+}
+
+// Debate Rounds
+export async function createDebateRound(round: InsertDebateRound): Promise<DebateRound> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(debateRounds).values(round);
+  const insertId = result[0].insertId;
+  
+  const created = await db.select().from(debateRounds)
+    .where(eq(debateRounds.id, insertId))
+    .limit(1);
+  return created[0];
+}
+
+export async function getDebateRoundsBySession(sessionId: number): Promise<DebateRound[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(debateRounds)
+    .where(eq(debateRounds.sessionId, sessionId))
+    .orderBy(debateRounds.roundNumber);
+}
+
+export async function updateDebateRound(roundId: number, data: Partial<InsertDebateRound>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(debateRounds).set(data).where(eq(debateRounds.id, roundId));
+}
+
+// Debate Arguments
+export async function createDebateArgument(argument: InsertDebateArgument): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(debateArguments).values(argument);
+  return result[0].insertId;
+}
+
+export async function getArgumentsByRound(roundId: number): Promise<DebateArgument[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(debateArguments)
+    .where(eq(debateArguments.roundId, roundId))
+    .orderBy(debateArguments.createdAt);
+}
+
+export async function getArgumentsBySession(sessionId: number): Promise<DebateArgument[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  // Get all rounds for this session, then get arguments
+  const rounds = await getDebateRoundsBySession(sessionId);
+  const roundIds = rounds.map(r => r.id);
+  
+  if (roundIds.length === 0) return [];
+  
+  const allArguments: DebateArgument[] = [];
+  for (const roundId of roundIds) {
+    const args = await getArgumentsByRound(roundId);
+    allArguments.push(...args);
+  }
+  
+  return allArguments;
+}
+
+// Council Votes
+export async function createCouncilVote(vote: InsertCouncilVote): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(councilVotes).values(vote);
+  return result[0].insertId;
+}
+
+export async function getVotesBySession(sessionId: number): Promise<CouncilVote[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(councilVotes)
+    .where(eq(councilVotes.sessionId, sessionId));
+}
+
+// Full council session with all related data
+export async function getFullCouncilSession(sessionId: number) {
+  const session = await getCouncilSession(sessionId);
+  if (!session) return null;
+  
+  const rounds = await getDebateRoundsBySession(sessionId);
+  const votes = await getVotesBySession(sessionId);
+  
+  // Get arguments for each round
+  const roundsWithArguments = await Promise.all(
+    rounds.map(async (round) => ({
+      ...round,
+      arguments: await getArgumentsByRound(round.id)
+    }))
+  );
+  
+  return {
+    session,
+    rounds: roundsWithArguments,
+    votes
+  };
+}
+
+// Get council sessions for a project
+export async function getCouncilSessionsByProject(projectId: number): Promise<CouncilSession[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(councilSessions)
+    .where(eq(councilSessions.projectId, projectId))
+    .orderBy(desc(councilSessions.createdAt));
+}

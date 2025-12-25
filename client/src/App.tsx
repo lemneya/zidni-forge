@@ -11,6 +11,7 @@ import ProjectDetail from "./pages/ProjectDetail";
 import Blocks from "./pages/Blocks";
 import Generate from "./pages/Generate";
 import Rules from "./pages/Rules";
+import Council from "./pages/Council";
 
 function Router() {
   return (
@@ -22,6 +23,7 @@ function Router() {
       <Route path="/blocks" component={Blocks} />
       <Route path="/generate/:projectId?" component={Generate} />
       <Route path="/rules/:projectId" component={Rules} />
+      <Route path="/council/:projectId?" component={Council} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

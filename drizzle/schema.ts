@@ -212,3 +212,130 @@ export const appDna = mysqlTable("app_dna", {
 
 export type AppDna = typeof appDna.$inferSelect;
 export type InsertAppDna = typeof appDna.$inferInsert;
+
+/**
+ * Council Sessions - Each debate session by the Council of Five
+ */
+export const councilSessions = mysqlTable("council_sessions", {
+  id: int("id").autoincrement().primaryKey(),
+  generationId: int("generationId").notNull(),
+  projectId: int("projectId").notNull(),
+  userId: int("userId").notNull(),
+  topic: text("topic").notNull(),  // What is being debated
+  context: text("context"),  // Additional context for the debate
+  status: mysqlEnum("status", [
+    "pending",
+    "debating",
+    "voting",
+    "consensus_reached",
+    "deadlocked",
+    "completed"
+  ]).default("pending").notNull(),
+  consensusType: mysqlEnum("consensusType", [
+    "majority",      // 3/5 agree
+    "supermajority", // 4/5 agree
+    "unanimous",     // 5/5 agree
+    "weighted"       // Based on agent expertise
+  ]).default("majority").notNull(),
+  finalDecision: text("finalDecision"),  // The consensus result
+  confidenceScore: int("confidenceScore"),  // 0-100
+  totalRounds: int("totalRounds").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  completedAt: timestamp("completedAt"),
+});
+
+export type CouncilSession = typeof councilSessions.$inferSelect;
+export type InsertCouncilSession = typeof councilSessions.$inferInsert;
+
+/**
+ * Council Agents - The five agent personas
+ */
+export const councilAgents = mysqlTable("council_agents", {
+  id: int("id").autoincrement().primaryKey(),
+  agentType: mysqlEnum("agentType", [
+    "sage",      // The wise strategist (GPT-4 style reasoning)
+    "critic",    // The skeptic who finds flaws
+    "builder",   // The practical implementer
+    "guard",     // The rule enforcer (constitutional)
+    "advocate"   // The user's voice (represents user preferences)
+  ]).notNull().unique(),
+  name: varchar("name", { length: 64 }).notNull(),
+  description: text("description").notNull(),
+  systemPrompt: text("systemPrompt").notNull(),
+  expertise: json("expertise"),  // Areas of expertise
+  voteWeight: int("voteWeight").default(1).notNull(),  // For weighted voting
+  avatarEmoji: varchar("avatarEmoji", { length: 8 }).notNull(),
+  isActive: boolean("isActive").default(true).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type CouncilAgent = typeof councilAgents.$inferSelect;
+export type InsertCouncilAgent = typeof councilAgents.$inferInsert;
+
+/**
+ * Debate Rounds - Each round of debate in a session
+ */
+export const debateRounds = mysqlTable("debate_rounds", {
+  id: int("id").autoincrement().primaryKey(),
+  sessionId: int("sessionId").notNull(),
+  roundNumber: int("roundNumber").notNull(),
+  topic: text("topic").notNull(),  // What this round is about
+  status: mysqlEnum("status", ["active", "completed"]).default("active").notNull(),
+  summary: text("summary"),  // AI-generated summary of the round
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  completedAt: timestamp("completedAt"),
+});
+
+export type DebateRound = typeof debateRounds.$inferSelect;
+export type InsertDebateRound = typeof debateRounds.$inferInsert;
+
+/**
+ * Debate Arguments - Individual arguments made by agents
+ */
+export const debateArguments = mysqlTable("debate_arguments", {
+  id: int("id").autoincrement().primaryKey(),
+  roundId: int("roundId").notNull(),
+  agentType: mysqlEnum("agentType", [
+    "sage", "critic", "builder", "guard", "advocate"
+  ]).notNull(),
+  position: mysqlEnum("position", [
+    "support",    // Supports the proposal
+    "oppose",     // Opposes the proposal
+    "modify",     // Suggests modifications
+    "abstain"     // No strong opinion
+  ]).notNull(),
+  argument: text("argument").notNull(),  // The actual argument
+  reasoning: text("reasoning"),  // Detailed reasoning
+  suggestedChanges: json("suggestedChanges"),  // Specific changes proposed
+  confidence: int("confidence").default(50).notNull(),  // 0-100
+  referencesRules: json("referencesRules"),  // Constitutional rules referenced
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type DebateArgument = typeof debateArguments.$inferSelect;
+export type InsertDebateArgument = typeof debateArguments.$inferInsert;
+
+/**
+ * Council Votes - Final votes from each agent
+ */
+export const councilVotes = mysqlTable("council_votes", {
+  id: int("id").autoincrement().primaryKey(),
+  sessionId: int("sessionId").notNull(),
+  agentType: mysqlEnum("agentType", [
+    "sage", "critic", "builder", "guard", "advocate"
+  ]).notNull(),
+  vote: mysqlEnum("vote", [
+    "approve",       // Approve the proposal
+    "reject",        // Reject the proposal
+    "approve_with_changes",  // Approve with modifications
+    "abstain"        // No vote
+  ]).notNull(),
+  confidence: int("confidence").default(50).notNull(),  // 0-100
+  reasoning: text("reasoning"),  // Why they voted this way
+  requiredChanges: json("requiredChanges"),  // Changes required for approval
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type CouncilVote = typeof councilVotes.$inferSelect;
+export type InsertCouncilVote = typeof councilVotes.$inferInsert;

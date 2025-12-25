@@ -7,6 +7,7 @@ import * as db from "./db";
 import { createGatekeeper, validateChanges, analyzePrompt } from "./services/constitutionalGatekeeper";
 import { createBlockAssembler, BLOCK_TEMPLATES } from "./services/blockAssembler";
 import { createGenerationPipeline, generateCode, getSolutionOptions } from "./services/generationPipeline";
+import { CouncilOfFive, AGENT_PERSONAS, runCouncilReview } from "./services/councilOfFive";
 
 export const appRouter = router({
   system: systemRouter,
@@ -450,6 +451,148 @@ export const appRouter = router({
         blocksCount: blocks.length
       };
     }),
+  }),
+
+  // ============================================
+  // COUNCIL OF FIVE
+  // ============================================
+  council: router({
+    // Get all agent personas
+    getAgents: protectedProcedure.query(() => {
+      return Object.values(AGENT_PERSONAS);
+    }),
+
+    // Start a new council session
+    startSession: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        generationId: z.number(),
+        topic: z.string(),
+        context: z.string().optional()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const project = await db.getProjectById(input.projectId, ctx.user.id);
+        if (!project) throw new Error("Project not found");
+
+        const council = new CouncilOfFive(input.projectId);
+        await council.initialize();
+        
+        const sessionId = await council.startSession({
+          projectId: input.projectId,
+          generationId: input.generationId,
+          proposal: input.topic,
+          context: input.context || ""
+        });
+
+        return { sessionId };
+      }),
+
+    // Run a full council review (debate + vote)
+    runFullReview: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        generationId: z.number(),
+        proposal: z.string(),
+        context: z.string().optional(),
+        maxRounds: z.number().optional()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const project = await db.getProjectById(input.projectId, ctx.user.id);
+        if (!project) throw new Error("Project not found");
+
+        const council = new CouncilOfFive(input.projectId);
+        const decision = await council.runFullSession(
+          {
+            projectId: input.projectId,
+            generationId: input.generationId,
+            proposal: input.proposal,
+            context: input.context || ""
+          },
+          input.maxRounds || 2
+        );
+
+        return decision;
+      }),
+
+    // Get a specific council session
+    getSession: protectedProcedure
+      .input(z.object({ sessionId: z.number() }))
+      .query(async ({ input }) => {
+        return db.getFullCouncilSession(input.sessionId);
+      }),
+
+    // Get all sessions for a project
+    getSessionsByProject: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .query(async ({ ctx, input }) => {
+        const project = await db.getProjectById(input.projectId, ctx.user.id);
+        if (!project) throw new Error("Project not found");
+
+        return db.getCouncilSessionsByProject(input.projectId);
+      }),
+
+    // Get sessions for a specific generation
+    getSessionsByGeneration: protectedProcedure
+      .input(z.object({ generationId: z.number() }))
+      .query(async ({ input }) => {
+        return db.getCouncilSessionsByGeneration(input.generationId);
+      }),
+
+    // Run a single debate round
+    runDebateRound: protectedProcedure
+      .input(z.object({
+        sessionId: z.number(),
+        roundNumber: z.number(),
+        topic: z.string()
+      }))
+      .mutation(async ({ input }) => {
+        const session = await db.getCouncilSession(input.sessionId);
+        if (!session) throw new Error("Session not found");
+
+        const council = new CouncilOfFive(session.projectId);
+        await council.initialize();
+
+        // Get previous arguments if this isn't the first round
+        let previousArguments;
+        if (input.roundNumber > 1) {
+          const allArgs = await db.getArgumentsBySession(input.sessionId);
+          previousArguments = allArgs.map(arg => ({
+            agentType: arg.agentType as any,
+            position: arg.position as any,
+            argument: arg.argument,
+            reasoning: arg.reasoning || "",
+            confidence: arg.confidence
+          }));
+        }
+
+        return council.runDebateRound(
+          input.sessionId,
+          input.roundNumber,
+          input.topic,
+          previousArguments
+        );
+      }),
+
+    // Get debate rounds for a session
+    getDebateRounds: protectedProcedure
+      .input(z.object({ sessionId: z.number() }))
+      .query(async ({ input }) => {
+        return db.getDebateRoundsBySession(input.sessionId);
+      }),
+
+    // Get arguments for a round
+    getArguments: protectedProcedure
+      .input(z.object({ roundId: z.number() }))
+      .query(async ({ input }) => {
+        return db.getArgumentsByRound(input.roundId);
+      }),
+
+    // Get votes for a session
+    getVotes: protectedProcedure
+      .input(z.object({ sessionId: z.number() }))
+      .query(async ({ input }) => {
+        return db.getVotesBySession(input.sessionId);
+      }),
   }),
 });
 

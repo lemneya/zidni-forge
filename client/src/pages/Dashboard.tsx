@@ -13,7 +13,8 @@ import {
   LogOut,
   AlertTriangle,
   CheckCircle2,
-  Clock
+  Clock,
+  Users
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -82,6 +83,12 @@ export default function Dashboard() {
             <div className="nav-item">
               <Sparkles className="w-5 h-5" />
               <span>Generate</span>
+            </div>
+          </Link>
+          <Link href="/council">
+            <div className="nav-item">
+              <Users className="w-5 h-5" />
+              <span>Council of Five</span>
             </div>
           </Link>
         </nav>

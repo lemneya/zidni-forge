@@ -15,6 +15,13 @@
       "when": 1766678930607,
       "tag": "0001_wet_serpent_society",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1766680032368,
+      "tag": "0002_good_vengeance",
+      "breakpoints": true
     }
   ]
 }
