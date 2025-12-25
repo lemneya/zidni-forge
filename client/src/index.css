@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 @custom-variant dark (&:is(.dark *));
 
@@ -79,38 +80,44 @@
 }
 
 .dark {
-  --primary: var(--color-blue-700);
-  --primary-foreground: var(--color-blue-50);
-  --sidebar-primary: var(--color-blue-500);
-  --sidebar-primary-foreground: var(--color-blue-50);
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.85 0.005 65);
-  --card: oklch(0.21 0.006 285.885);
-  --card-foreground: oklch(0.85 0.005 65);
-  --popover: oklch(0.21 0.006 285.885);
-  --popover-foreground: oklch(0.85 0.005 65);
-  --secondary: oklch(0.24 0.006 286.033);
-  --secondary-foreground: oklch(0.7 0.005 65);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground:  oklch(0.92 0.005 65);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.488 0.243 264.376);
-  --chart-1: var(--color-blue-300);
-  --chart-2: var(--color-blue-500);
-  --chart-3: var(--color-blue-600);
-  --chart-4: var(--color-blue-700);
-  --chart-5: var(--color-blue-800);
-  --sidebar: oklch(0.21 0.006 285.885);
-  --sidebar-foreground: oklch(0.85 0.005 65);
-  --sidebar-accent: oklch(0.274 0.006 286.033);
-  --sidebar-accent-foreground:  oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.488 0.243 264.376);
+  --primary: oklch(0.65 0.2 250);
+  --primary-foreground: oklch(0.98 0.01 260);
+  --sidebar-primary: oklch(0.6 0.18 250);
+  --sidebar-primary-foreground: oklch(0.98 0.01 260);
+  --background: oklch(0.12 0.02 260);
+  --foreground: oklch(0.95 0.01 260);
+  --card: oklch(0.16 0.02 260);
+  --card-foreground: oklch(0.95 0.01 260);
+  --popover: oklch(0.16 0.02 260);
+  --popover-foreground: oklch(0.95 0.01 260);
+  --secondary: oklch(0.22 0.03 260);
+  --secondary-foreground: oklch(0.9 0.01 260);
+  --muted: oklch(0.2 0.02 260);
+  --muted-foreground: oklch(0.65 0.02 260);
+  --accent: oklch(0.55 0.18 160);
+  --accent-foreground: oklch(0.98 0.01 160);
+  --destructive: oklch(0.55 0.2 25);
+  --destructive-foreground: oklch(0.98 0.01 25);
+  --border: oklch(0.28 0.02 260);
+  --input: oklch(0.22 0.02 260);
+  --ring: oklch(0.65 0.2 250);
+  --chart-1: oklch(0.65 0.2 250);
+  --chart-2: oklch(0.55 0.18 160);
+  --chart-3: oklch(0.6 0.18 45);
+  --chart-4: oklch(0.55 0.18 320);
+  --chart-5: oklch(0.6 0.2 25);
+  --sidebar: oklch(0.14 0.02 260);
+  --sidebar-foreground: oklch(0.95 0.01 260);
+  --sidebar-accent: oklch(0.2 0.02 260);
+  --sidebar-accent-foreground: oklch(0.98 0.01 260);
+  --sidebar-border: oklch(0.28 0.02 260);
+  --sidebar-ring: oklch(0.65 0.2 250);
+  /* Custom Zidni Forge colors */
+  --success: oklch(0.55 0.18 145);
+  --warning: oklch(0.65 0.18 70);
+  --info: oklch(0.6 0.18 230);
+  --glow-primary: oklch(0.65 0.2 250 / 0.3);
+  --glow-accent: oklch(0.55 0.18 160 / 0.3);
 }
 
 @layer base {
@@ -133,45 +140,302 @@
   }
 }
 
-@layer components {
-  /**
-   * Custom container utility that centers content and adds responsive padding.
-   *
-   * This overrides Tailwind's default container behavior to:
-   * - Auto-center content (mx-auto)
-   * - Add responsive horizontal padding
-   * - Set max-width for large screens
-   *
-   * Usage: <div className="container">...</div>
-   *
-   * For custom widths, use max-w-* utilities directly:
-   * <div className="max-w-6xl mx-auto px-4">...</div>
-   */
+/* Custom container */
+.container {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+.flex {
+  min-height: 0;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
   .container {
-    width: 100%;
-    margin-left: auto;
-    margin-right: auto;
-    padding-left: 1rem; /* 16px - mobile padding */
-    padding-right: 1rem;
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
   }
+}
 
-  .flex {
-    min-height: 0;
-    min-width: 0;
+@media (min-width: 1024px) {
+  .container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+    max-width: 1400px;
   }
+}
 
-  @media (min-width: 640px) {
-    .container {
-      padding-left: 1.5rem; /* 24px - tablet padding */
-      padding-right: 1.5rem;
-    }
+/* Glass morphism card */
+.glass-card {
+  background-color: oklch(0.16 0.02 260 / 0.8);
+  backdrop-filter: blur(24px);
+  border: 1px solid oklch(0.28 0.02 260 / 0.5);
+  border-radius: 0.75rem;
+  box-shadow: 
+    0 4px 6px -1px oklch(0 0 0 / 0.2),
+    0 2px 4px -2px oklch(0 0 0 / 0.1),
+    inset 0 1px 0 oklch(1 0 0 / 0.05);
+}
+
+/* Glow effects */
+.glow-primary {
+  box-shadow: 0 0 20px var(--glow-primary);
+}
+
+.glow-accent {
+  box-shadow: 0 0 20px var(--glow-accent);
+}
+
+/* Gradient text */
+.gradient-text {
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  background-image: linear-gradient(135deg, 
+    oklch(0.65 0.2 250) 0%, 
+    oklch(0.55 0.18 160) 50%,
+    oklch(0.65 0.2 250) 100%
+  );
+}
+
+/* Code block styling */
+.code-block {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.875rem;
+  background-color: oklch(0.2 0.02 260 / 0.5);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  overflow-x: auto;
+}
+
+/* Status badges */
+.badge-success {
+  display: inline-flex;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: oklch(0.55 0.18 145 / 0.2);
+  color: oklch(0.65 0.18 145);
+  border: 1px solid oklch(0.55 0.18 145 / 0.3);
+}
+
+.badge-warning {
+  display: inline-flex;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: oklch(0.65 0.18 70 / 0.2);
+  color: oklch(0.75 0.18 70);
+  border: 1px solid oklch(0.65 0.18 70 / 0.3);
+}
+
+.badge-error {
+  display: inline-flex;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: oklch(0.55 0.2 25 / 0.2);
+  color: oklch(0.65 0.2 25);
+  border: 1px solid oklch(0.55 0.2 25 / 0.3);
+}
+
+.badge-info {
+  display: inline-flex;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: oklch(0.6 0.18 230 / 0.2);
+  color: oklch(0.7 0.18 230);
+  border: 1px solid oklch(0.6 0.18 230 / 0.3);
+}
+
+/* Sidebar navigation */
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  color: oklch(0.65 0.02 260);
+  transition: all 0.2s ease;
+}
+
+.nav-item:hover {
+  color: oklch(0.95 0.01 260);
+  background-color: oklch(0.2 0.02 260 / 0.5);
+}
+
+.nav-item.active {
+  color: oklch(0.95 0.01 260);
+  background-color: oklch(0.65 0.2 250 / 0.1);
+  border-left: 2px solid var(--primary);
+}
+
+/* Block card */
+.block-card {
+  background-color: oklch(0.16 0.02 260 / 0.8);
+  backdrop-filter: blur(24px);
+  border: 1px solid oklch(0.28 0.02 260 / 0.5);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  box-shadow: 
+    0 4px 6px -1px oklch(0 0 0 / 0.2),
+    0 2px 4px -2px oklch(0 0 0 / 0.1);
+}
+
+.block-card:hover {
+  border-color: oklch(0.65 0.2 250 / 0.5);
+  box-shadow: 0 0 20px var(--glow-primary);
+}
+
+/* Block category badge */
+.block-category {
+  display: inline-flex;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: oklch(0.65 0.2 250 / 0.2);
+  color: oklch(0.75 0.2 250);
+  border: 1px solid oklch(0.65 0.2 250 / 0.3);
+}
+
+/* Option card */
+.option-card {
+  background-color: oklch(0.16 0.02 260 / 0.8);
+  backdrop-filter: blur(24px);
+  border: 1px solid oklch(0.28 0.02 260 / 0.5);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 
+    0 4px 6px -1px oklch(0 0 0 / 0.2),
+    0 2px 4px -2px oklch(0 0 0 / 0.1);
+}
+
+.option-card:hover {
+  border-color: oklch(0.65 0.2 250 / 0.5);
+}
+
+.option-card.selected {
+  border-color: oklch(0.65 0.2 250);
+  box-shadow: 0 0 20px var(--glow-primary);
+}
+
+/* Console output */
+.console-output {
+  border-radius: 0.5rem;
+  padding: 1rem;
+  overflow: auto;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.875rem;
+  background: oklch(0.1 0.02 260);
+  max-height: 400px;
+}
+
+/* Stats card */
+.stats-card {
+  background-color: oklch(0.16 0.02 260 / 0.8);
+  backdrop-filter: blur(24px);
+  border: 1px solid oklch(0.28 0.02 260 / 0.5);
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  box-shadow: 
+    0 4px 6px -1px oklch(0 0 0 / 0.2),
+    0 2px 4px -2px oklch(0 0 0 / 0.1);
+}
+
+.stats-value {
+  font-size: 1.875rem;
+  font-weight: 700;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  background-image: linear-gradient(135deg, 
+    oklch(0.65 0.2 250) 0%, 
+    oklch(0.55 0.18 160) 50%,
+    oklch(0.65 0.2 250) 100%
+  );
+}
+
+.stats-label {
+  font-size: 0.875rem;
+  color: oklch(0.65 0.02 260);
+}
+
+/* Rule card */
+.rule-card {
+  background-color: oklch(0.16 0.02 260 / 0.8);
+  backdrop-filter: blur(24px);
+  border: 1px solid oklch(0.28 0.02 260 / 0.5);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  box-shadow: 
+    0 4px 6px -1px oklch(0 0 0 / 0.2),
+    0 2px 4px -2px oklch(0 0 0 / 0.1);
+}
+
+/* Rule icon styles */
+.rule-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rule-icon.locklist {
+  background-color: oklch(0.55 0.2 25 / 0.2);
+  color: oklch(0.65 0.2 25);
+}
+
+.rule-icon.allowlist {
+  background-color: oklch(0.55 0.18 145 / 0.2);
+  color: oklch(0.65 0.18 145);
+}
+
+.rule-icon.warning {
+  background-color: oklch(0.65 0.18 70 / 0.2);
+  color: oklch(0.75 0.18 70);
+}
+
+/* Truncate text */
+.truncate-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Pulse animation */
+.pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 5px var(--glow-primary);
   }
-
-  @media (min-width: 1024px) {
-    .container {
-      padding-left: 2rem; /* 32px - desktop padding */
-      padding-right: 2rem;
-      max-width: 1280px; /* Standard content width */
-    }
+  50% {
+    box-shadow: 0 0 20px var(--glow-primary);
   }
 }

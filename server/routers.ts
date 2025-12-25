@@ -1,28 +1,456 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { z } from "zod";
+import * as db from "./db";
+import { createGatekeeper, validateChanges, analyzePrompt } from "./services/constitutionalGatekeeper";
+import { createBlockAssembler, BLOCK_TEMPLATES } from "./services/blockAssembler";
+import { createGenerationPipeline, generateCode, getSolutionOptions } from "./services/generationPipeline";
 
 export const appRouter = router({
-    // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
+  
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
-      return {
-        success: true,
-      } as const;
+      return { success: true } as const;
     }),
   }),
 
-  // TODO: add feature routers here, e.g.
-  // todo: router({
-  //   list: protectedProcedure.query(({ ctx }) =>
-  //     db.getUserTodos(ctx.user.id)
-  //   ),
-  // }),
+  // ============================================
+  // PROJECT MANAGEMENT
+  // ============================================
+  projects: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return db.getProjectsByUser(ctx.user.id);
+    }),
+
+    get: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ ctx, input }) => {
+        return db.getProjectById(input.id, ctx.user.id);
+      }),
+
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string().min(1).max(255),
+        description: z.string().optional(),
+        stack: z.enum(["flutter", "react", "nextjs", "node", "python"])
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const projectId = await db.createProject({
+          userId: ctx.user.id,
+          name: input.name,
+          description: input.description || null,
+          stack: input.stack,
+          status: "active"
+        });
+        return { id: projectId };
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        name: z.string().min(1).max(255).optional(),
+        description: z.string().optional(),
+        status: z.enum(["active", "archived", "completed"]).optional()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { id, ...data } = input;
+        await db.updateProject(id, ctx.user.id, data);
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        await db.deleteProject(input.id, ctx.user.id);
+        return { success: true };
+      }),
+  }),
+
+  // ============================================
+  // CONSTITUTIONAL RULES
+  // ============================================
+  rules: router({
+    list: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .query(async ({ ctx, input }) => {
+        // Verify project ownership
+        const project = await db.getProjectById(input.projectId, ctx.user.id);
+        if (!project) throw new Error("Project not found");
+        
+        return db.getRulesByProject(input.projectId);
+      }),
+
+    create: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        ruleType: z.enum([
+          "locklist",
+          "allowlist", 
+          "pollution_pattern",
+          "no_new_files",
+          "naming_convention",
+          "import_restriction"
+        ]),
+        ruleValue: z.string().min(1),
+        reason: z.string().optional()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // Verify project ownership
+        const project = await db.getProjectById(input.projectId, ctx.user.id);
+        if (!project) throw new Error("Project not found");
+
+        const ruleId = await db.createRule({
+          projectId: input.projectId,
+          ruleType: input.ruleType,
+          ruleValue: input.ruleValue,
+          reason: input.reason || null,
+          isActive: true,
+          violationsCount: 0
+        });
+        return { id: ruleId };
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        ruleValue: z.string().optional(),
+        reason: z.string().optional(),
+        isActive: z.boolean().optional()
+      }))
+      .mutation(async ({ input }) => {
+        const { id, ...data } = input;
+        await db.updateRule(id, data);
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.deleteRule(input.id);
+        return { success: true };
+      }),
+
+    getViolations: protectedProcedure
+      .input(z.object({ projectId: z.number(), limit: z.number().optional() }))
+      .query(async ({ ctx, input }) => {
+        const project = await db.getProjectById(input.projectId, ctx.user.id);
+        if (!project) throw new Error("Project not found");
+        
+        return db.getViolationsByProject(input.projectId, input.limit);
+      }),
+
+    analyzePrompt: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        prompt: z.string()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const project = await db.getProjectById(input.projectId, ctx.user.id);
+        if (!project) throw new Error("Project not found");
+
+        return analyzePrompt(input.projectId, input.prompt);
+      }),
+  }),
+
+  // ============================================
+  // SOLUTION BLOCKS
+  // ============================================
+  blocks: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return db.getBlocksByUser(ctx.user.id);
+    }),
+
+    get: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ ctx, input }) => {
+        return db.getBlockById(input.id, ctx.user.id);
+      }),
+
+    byCategory: protectedProcedure
+      .input(z.object({
+        category: z.enum([
+          "auth", "crud", "ui_layout", "ui_widget", "service",
+          "model", "util", "config", "navigation", "state", "api", "media", "storage"
+        ])
+      }))
+      .query(async ({ ctx, input }) => {
+        return db.getBlocksByCategory(ctx.user.id, input.category);
+      }),
+
+    byStack: protectedProcedure
+      .input(z.object({
+        stack: z.enum(["flutter", "react", "nextjs", "node", "python", "universal"])
+      }))
+      .query(async ({ ctx, input }) => {
+        return db.getBlocksByStack(ctx.user.id, input.stack);
+      }),
+
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string().min(1).max(255),
+        description: z.string().optional(),
+        category: z.enum([
+          "auth", "crud", "ui_layout", "ui_widget", "service",
+          "model", "util", "config", "navigation", "state", "api", "media", "storage"
+        ]),
+        stack: z.enum(["flutter", "react", "nextjs", "node", "python", "universal"]),
+        files: z.array(z.object({
+          path: z.string(),
+          content: z.string(),
+          language: z.string()
+        })),
+        dependencies: z.array(z.object({
+          name: z.string(),
+          version: z.string(),
+          dev: z.boolean().optional()
+        })).optional(),
+        tags: z.array(z.string()).optional()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const blockId = await db.createBlock({
+          userId: ctx.user.id,
+          name: input.name,
+          description: input.description || null,
+          category: input.category,
+          stack: input.stack,
+          files: input.files as any,
+          dependencies: input.dependencies as any,
+          tags: input.tags as any,
+          isLocked: false,
+          testedCount: 0,
+          successRate: 100
+        });
+        return { id: blockId };
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        name: z.string().optional(),
+        description: z.string().optional(),
+        files: z.array(z.object({
+          path: z.string(),
+          content: z.string(),
+          language: z.string()
+        })).optional(),
+        isLocked: z.boolean().optional()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { id, ...data } = input;
+        await db.updateBlock(id, ctx.user.id, data as any);
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        await db.deleteBlock(input.id, ctx.user.id);
+        return { success: true };
+      }),
+
+    getTemplates: protectedProcedure
+      .input(z.object({ stack: z.enum(["flutter", "react"]) }))
+      .query(({ input }) => {
+        return BLOCK_TEMPLATES[input.stack] || {};
+      }),
+
+    createFromTemplate: protectedProcedure
+      .input(z.object({
+        stack: z.enum(["flutter", "react"]),
+        templateKey: z.string()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const templates = BLOCK_TEMPLATES[input.stack] as Record<string, any>;
+        const template = templates?.[input.templateKey];
+        
+        if (!template) {
+          throw new Error("Template not found");
+        }
+
+        const blockId = await db.createBlock({
+          userId: ctx.user.id,
+          name: template.name,
+          description: template.description,
+          category: template.category,
+          stack: input.stack,
+          files: template.files,
+          dependencies: template.dependencies || [],
+          tags: template.tags || [],
+          isLocked: false,
+          testedCount: 0,
+          successRate: 100
+        });
+
+        return { id: blockId };
+      }),
+
+    findRelevant: protectedProcedure
+      .input(z.object({
+        prompt: z.string(),
+        stack: z.enum(["flutter", "react", "nextjs", "node", "python", "universal"])
+      }))
+      .query(async ({ ctx, input }) => {
+        const assembler = await createBlockAssembler(ctx.user.id);
+        return assembler.findRelevantBlocks(input.prompt, input.stack);
+      }),
+  }),
+
+  // ============================================
+  // CODE GENERATION
+  // ============================================
+  generation: router({
+    list: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .query(async ({ ctx, input }) => {
+        const project = await db.getProjectById(input.projectId, ctx.user.id);
+        if (!project) throw new Error("Project not found");
+        
+        return db.getGenerationsByProject(input.projectId);
+      }),
+
+    get: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return db.getGenerationById(input.id);
+      }),
+
+    getOptions: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        prompt: z.string()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const project = await db.getProjectById(input.projectId, ctx.user.id);
+        if (!project) throw new Error("Project not found");
+
+        return getSolutionOptions({
+          projectId: input.projectId,
+          userId: ctx.user.id,
+          prompt: input.prompt
+        });
+      }),
+
+    generate: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        prompt: z.string(),
+        options: z.object({
+          useBlocks: z.boolean().optional(),
+          strictMode: z.boolean().optional(),
+          includeTests: z.boolean().optional(),
+          targetFiles: z.array(z.string()).optional()
+        }).optional()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const project = await db.getProjectById(input.projectId, ctx.user.id);
+        if (!project) throw new Error("Project not found");
+
+        return generateCode({
+          projectId: input.projectId,
+          userId: ctx.user.id,
+          prompt: input.prompt,
+          options: input.options
+        });
+      }),
+
+    validate: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        files: z.array(z.object({
+          path: z.string(),
+          action: z.enum(["create", "modify", "delete"]),
+          content: z.string().optional()
+        }))
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const project = await db.getProjectById(input.projectId, ctx.user.id);
+        if (!project) throw new Error("Project not found");
+
+        return validateChanges(input.projectId, input.files);
+      }),
+  }),
+
+  // ============================================
+  // LEARNING & MISTAKES
+  // ============================================
+  learning: router({
+    getMistakes: protectedProcedure
+      .input(z.object({ limit: z.number().optional() }))
+      .query(async ({ ctx, input }) => {
+        return db.getMistakesByUser(ctx.user.id, input.limit);
+      }),
+
+    getGlobalMistakes: protectedProcedure
+      .input(z.object({ limit: z.number().optional() }))
+      .query(async ({ input }) => {
+        return db.getGlobalMistakes(input.limit);
+      }),
+
+    logMistake: protectedProcedure
+      .input(z.object({
+        projectId: z.number().optional(),
+        mistakeType: z.string(),
+        attemptedAction: z.string(),
+        correctAction: z.string().optional(),
+        learnedRule: z.string().optional(),
+        isGlobal: z.boolean().optional()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const mistakeId = await db.logMistake({
+          userId: ctx.user.id,
+          projectId: input.projectId || null,
+          mistakeType: input.mistakeType,
+          attemptedAction: input.attemptedAction,
+          correctAction: input.correctAction || null,
+          learnedRule: input.learnedRule || null,
+          isGlobal: input.isGlobal || false
+        });
+        return { id: mistakeId };
+      }),
+  }),
+
+  // ============================================
+  // DASHBOARD STATS
+  // ============================================
+  stats: router({
+    overview: protectedProcedure.query(async ({ ctx }) => {
+      const projects = await db.getProjectsByUser(ctx.user.id);
+      const blocks = await db.getBlocksByUser(ctx.user.id);
+      const mistakes = await db.getMistakesByUser(ctx.user.id, 100);
+
+      // Calculate stats
+      const activeProjects = projects.filter(p => p.status === "active").length;
+      const totalBlocks = blocks.length;
+      const lockedBlocks = blocks.filter(b => b.isLocked).length;
+      const totalMistakes = mistakes.length;
+
+      // Get recent generations count
+      let recentGenerations = 0;
+      for (const project of projects) {
+        const gens = await db.getGenerationsByProject(project.id);
+        recentGenerations += gens.filter(g => {
+          const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+          return g.createdAt > dayAgo;
+        }).length;
+      }
+
+      return {
+        activeProjects,
+        totalBlocks,
+        lockedBlocks,
+        totalMistakes,
+        recentGenerations,
+        projectsCount: projects.length,
+        blocksCount: blocks.length
+      };
+    }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
