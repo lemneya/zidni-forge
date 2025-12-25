@@ -971,3 +971,156 @@ export async function incrementApiKeyUsage(keyId: number) {
     })
     .where(eq(userApiKeys.id, keyId));
 }
+
+
+// ============================================
+// GENERATION HISTORY OPERATIONS
+// ============================================
+
+import {
+  InsertGenerationHistory, generationHistory, GenerationHistory,
+  InsertGenerationIteration, generationIterations, GenerationIteration,
+  InsertPreviewSession, previewSessions, PreviewSession
+} from "../drizzle/schema";
+
+export async function createGenerationHistory(data: Partial<InsertGenerationHistory>): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(generationHistory).values(data as InsertGenerationHistory);
+  return result[0].insertId;
+}
+
+export async function getGenerationHistoryById(historyId: number): Promise<GenerationHistory | null> {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const result = await db.select().from(generationHistory)
+    .where(eq(generationHistory.id, historyId))
+    .limit(1);
+  
+  return result[0] || null;
+}
+
+export async function getGenerationHistory(filter: {
+  userId: number;
+  projectId?: number;
+  status?: string;
+  hasErrors?: boolean;
+  isBookmarked?: boolean;
+  limit?: number;
+  offset?: number;
+}): Promise<GenerationHistory[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const conditions = [eq(generationHistory.userId, filter.userId)];
+  
+  if (filter.projectId) {
+    conditions.push(eq(generationHistory.projectId, filter.projectId));
+  }
+  if (filter.hasErrors !== undefined) {
+    conditions.push(eq(generationHistory.hadErrors, filter.hasErrors));
+  }
+  if (filter.isBookmarked !== undefined) {
+    conditions.push(eq(generationHistory.isBookmarked, filter.isBookmarked));
+  }
+  
+  return db.select().from(generationHistory)
+    .where(and(...conditions))
+    .orderBy(desc(generationHistory.createdAt))
+    .limit(filter.limit || 50)
+    .offset(filter.offset || 0);
+}
+
+export async function updateGenerationHistory(historyId: number, data: Partial<InsertGenerationHistory>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(generationHistory).set(data).where(eq(generationHistory.id, historyId));
+}
+
+export async function deleteGenerationHistory(historyId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Delete iterations first
+  await db.delete(generationIterations).where(eq(generationIterations.historyId, historyId));
+  // Delete history
+  await db.delete(generationHistory).where(eq(generationHistory.id, historyId));
+}
+
+// ============================================
+// GENERATION ITERATIONS OPERATIONS
+// ============================================
+
+export async function createGenerationIteration(data: Partial<InsertGenerationIteration>): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(generationIterations).values(data as InsertGenerationIteration);
+  return result[0].insertId;
+}
+
+export async function getGenerationIterations(historyId: number): Promise<GenerationIteration[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(generationIterations)
+    .where(eq(generationIterations.historyId, historyId))
+    .orderBy(generationIterations.iterationNumber);
+}
+
+export async function getLatestIteration(historyId: number): Promise<GenerationIteration | null> {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const result = await db.select().from(generationIterations)
+    .where(eq(generationIterations.historyId, historyId))
+    .orderBy(desc(generationIterations.iterationNumber))
+    .limit(1);
+  
+  return result[0] || null;
+}
+
+// ============================================
+// PREVIEW SESSIONS OPERATIONS
+// ============================================
+
+export async function createPreviewSession(data: Partial<InsertPreviewSession>): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(previewSessions).values(data as InsertPreviewSession);
+  return result[0].insertId;
+}
+
+export async function getPreviewSession(sessionId: number): Promise<PreviewSession | null> {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const result = await db.select().from(previewSessions)
+    .where(eq(previewSessions.id, sessionId))
+    .limit(1);
+  
+  return result[0] || null;
+}
+
+export async function updatePreviewSession(sessionId: number, data: Partial<InsertPreviewSession>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(previewSessions).set(data).where(eq(previewSessions.id, sessionId));
+}
+
+export async function getActivePreviewSessions(userId: number): Promise<PreviewSession[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(previewSessions)
+    .where(and(
+      eq(previewSessions.userId, userId),
+      eq(previewSessions.status, "running")
+    ))
+    .orderBy(desc(previewSessions.createdAt));
+}

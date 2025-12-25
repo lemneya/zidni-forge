@@ -39,6 +39,37 @@ import {
   getFixStats,
   type AutoFixSession
 } from "./services/autoFixService";
+import {
+  createGenerationHistory,
+  createIteration,
+  updateGenerationStatus,
+  getGenerationHistory,
+  getGenerationWithIterations,
+  getGenerationStats,
+  toggleBookmark,
+  addTags,
+  addNotes,
+  restoreFromIteration,
+  compareIterations,
+  deleteGeneration,
+  exportHistory
+} from "./services/generationHistoryService";
+import {
+  createPreviewSession,
+  getPreviewSession,
+  updatePreviewStatus,
+  setErrorOverlay,
+  clearErrorOverlay,
+  recordReload,
+  changeDeviceFrame,
+  getActivePreviewSessions,
+  stopPreviewSession,
+  getFrameworkTemplate,
+  getDeviceFrames,
+  getDeviceFramesByType,
+  generatePreviewWrapper,
+  DEVICE_FRAMES
+} from "./services/livePreviewService";
 
 export const appRouter = router({
   system: systemRouter,
@@ -1321,6 +1352,258 @@ export const appRouter = router({
       }))
       .query(({ input }) => {
         return parseErrors(input.stderr, input.stdout, input.runtime);
+      }),
+  }),
+
+  // ============================================
+  // GENERATION HISTORY
+  // ============================================
+  history: router({
+    // Get generation history with filters
+    list: protectedProcedure
+      .input(z.object({
+        projectId: z.number().optional(),
+        status: z.string().optional(),
+        hasErrors: z.boolean().optional(),
+        isBookmarked: z.boolean().optional(),
+        limit: z.number().optional(),
+        offset: z.number().optional()
+      }).optional())
+      .query(async ({ ctx, input }) => {
+        return getGenerationHistory({
+          userId: ctx.user.id,
+          ...input
+        });
+      }),
+
+    // Get single generation with iterations
+    get: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ ctx, input }) => {
+        const result = await getGenerationWithIterations(input.id);
+        if (!result || result.history.userId !== ctx.user.id) {
+          throw new Error("Generation not found");
+        }
+        return result;
+      }),
+
+    // Get generation statistics
+    stats: protectedProcedure.query(async ({ ctx }) => {
+      return getGenerationStats(ctx.user.id);
+    }),
+
+    // Toggle bookmark
+    toggleBookmark: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const isBookmarked = await toggleBookmark(input.id, ctx.user.id);
+        return { isBookmarked };
+      }),
+
+    // Add tags
+    addTags: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        tags: z.array(z.string())
+      }))
+      .mutation(async ({ ctx, input }) => {
+        await addTags(input.id, ctx.user.id, input.tags);
+        return { success: true };
+      }),
+
+    // Add notes
+    addNotes: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        notes: z.string()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        await addNotes(input.id, ctx.user.id, input.notes);
+        return { success: true };
+      }),
+
+    // Restore from iteration
+    restore: protectedProcedure
+      .input(z.object({
+        historyId: z.number(),
+        iterationNumber: z.number()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const files = await restoreFromIteration(
+          input.historyId,
+          input.iterationNumber,
+          ctx.user.id
+        );
+        return { files };
+      }),
+
+    // Compare iterations
+    compare: protectedProcedure
+      .input(z.object({
+        historyId: z.number(),
+        iteration1: z.number(),
+        iteration2: z.number()
+      }))
+      .query(async ({ input }) => {
+        return compareIterations(
+          input.historyId,
+          input.iteration1,
+          input.iteration2
+        );
+      }),
+
+    // Delete generation
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        await deleteGeneration(input.id, ctx.user.id);
+        return { success: true };
+      }),
+
+    // Export all history as JSON
+    export: protectedProcedure.query(async ({ ctx }) => {
+      return exportHistory(ctx.user.id);
+    }),
+  }),
+
+  // ============================================
+  // LIVE PREVIEW
+  // ============================================
+  preview: router({
+    // Get device frames
+    getDeviceFrames: publicProcedure.query(() => {
+      return DEVICE_FRAMES;
+    }),
+
+    // Get device frames by type
+    getDeviceFramesByType: publicProcedure
+      .input(z.object({ type: z.enum(["desktop", "tablet", "mobile"]) }))
+      .query(({ input }) => {
+        return getDeviceFramesByType(input.type);
+      }),
+
+    // Get framework template
+    getFrameworkTemplate: publicProcedure
+      .input(z.object({ framework: z.string() }))
+      .query(({ input }) => {
+        return getFrameworkTemplate(input.framework);
+      }),
+
+    // Create preview session
+    create: protectedProcedure
+      .input(z.object({
+        framework: z.enum(["react", "vue", "vanilla", "nextjs"]),
+        deviceType: z.enum(["desktop", "tablet", "mobile"]),
+        viewportWidth: z.number().optional(),
+        viewportHeight: z.number().optional(),
+        historyId: z.number().optional(),
+        sessionId: z.number().optional()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const id = await createPreviewSession(
+          ctx.user.id,
+          {
+            framework: input.framework,
+            deviceType: input.deviceType,
+            viewportWidth: input.viewportWidth,
+            viewportHeight: input.viewportHeight
+          },
+          input.historyId,
+          input.sessionId
+        );
+        return { id };
+      }),
+
+    // Get preview session
+    get: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return getPreviewSession(input.id);
+      }),
+
+    // Update preview status
+    updateStatus: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        status: z.enum(["initializing", "installing", "building", "running", "error", "stopped"]),
+        containerUrl: z.string().optional(),
+        containerId: z.string().optional()
+      }))
+      .mutation(async ({ input }) => {
+        await updatePreviewStatus(
+          input.id,
+          input.status,
+          input.containerUrl,
+          input.containerId
+        );
+        return { success: true };
+      }),
+
+    // Set error overlay
+    setErrors: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        errors: z.array(z.object({
+          message: z.string(),
+          file: z.string().optional(),
+          line: z.number().optional()
+        }))
+      }))
+      .mutation(async ({ input }) => {
+        await setErrorOverlay(input.id, input.errors);
+        return { success: true };
+      }),
+
+    // Clear error overlay
+    clearErrors: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await clearErrorOverlay(input.id);
+        return { success: true };
+      }),
+
+    // Record reload
+    recordReload: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await recordReload(input.id);
+        return { success: true };
+      }),
+
+    // Change device frame
+    changeDevice: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        deviceName: z.string()
+      }))
+      .mutation(async ({ input }) => {
+        const device = await changeDeviceFrame(input.id, input.deviceName);
+        return { device };
+      }),
+
+    // Get active sessions
+    getActive: protectedProcedure.query(async ({ ctx }) => {
+      return getActivePreviewSessions(ctx.user.id);
+    }),
+
+    // Stop preview session
+    stop: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await stopPreviewSession(input.id);
+        return { success: true };
+      }),
+
+    // Generate preview wrapper HTML
+    generateWrapper: publicProcedure
+      .input(z.object({
+        previewUrl: z.string(),
+        deviceName: z.string(),
+        showFrame: z.boolean().optional()
+      }))
+      .query(({ input }) => {
+        const device = DEVICE_FRAMES.find(d => d.name === input.deviceName) || DEVICE_FRAMES[0];
+        return generatePreviewWrapper(input.previewUrl, device, input.showFrame);
       }),
   }),
 });

@@ -50,6 +50,13 @@
       "when": 1766701828008,
       "tag": "0006_dark_anita_blake",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1766703458965,
+      "tag": "0007_aberrant_warlock",
+      "breakpoints": true
     }
   ]
 }

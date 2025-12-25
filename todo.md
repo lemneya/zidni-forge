@@ -281,3 +281,34 @@
 - [x] Test iteration limit enforcement
 - [x] Test fix validation logic
 - [x] 163 tests passing total
+
+## Sandbox Enhancements (COMPLETED)
+
+### Real Execution Backend
+- [x] Build execution service with Node.js, Python, Browser JS runtimes
+- [x] Implement file system management (multi-file support)
+- [x] Add process management (npm install, run scripts)
+- [x] Stream real-time output (stdout, stderr)
+- [x] Add timeout and resource limits
+
+### Live Preview for Web Apps
+- [x] Create preview session management (livePreviewService.ts)
+- [x] Add device frame selector (12 presets: desktop, tablet, mobile)
+- [x] Implement hot reload tracking (reloadCount, lastReloadAt)
+- [x] Add error overlay display (generateErrorOverlay)
+- [x] Support React, Vue, Vanilla, Next.js frameworks
+- [x] Generate preview wrapper with device frames
+
+### Generation History
+- [x] Create database schema (generationHistory, generationIterations, previewSessions)
+- [x] Store auto-fix iterations with diffs (compareIterations)
+- [x] Build History page UI (/history)
+- [x] Add version comparison view
+- [x] Implement restore from any iteration
+- [x] Track cost per generation
+- [x] Statistics dashboard (success rate, costs, most used providers)
+- [x] Bookmark and tag generations
+- [x] Export history as JSON
+
+### Testing
+- [x] All 163 tests passing

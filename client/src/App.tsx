@@ -18,6 +18,7 @@ import MediaGeneration from "./pages/MediaGeneration";
 import Pricing from "./pages/Pricing";
 import Settings from "./pages/Settings";
 import Sandbox from "./pages/Sandbox";
+import History from "./pages/History";
 
 function Router() {
   return (
@@ -36,6 +37,7 @@ function Router() {
       <Route path="/pricing" component={Pricing} />
       <Route path="/settings" component={Settings} />
       <Route path="/sandbox" component={Sandbox} />
+      <Route path="/history" component={History} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

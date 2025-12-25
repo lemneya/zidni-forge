@@ -713,3 +713,145 @@ export const fixHistory = mysqlTable("fix_history", {
 
 export type FixHistory = typeof fixHistory.$inferSelect;
 export type InsertFixHistory = typeof fixHistory.$inferInsert;
+
+
+// ============================================
+// GENERATION HISTORY TABLES
+// ============================================
+
+/**
+ * Generation History - Complete history of all code generations
+ */
+export const generationHistory = mysqlTable("generation_history", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  projectId: int("projectId"),
+  generationId: int("generationId"),  // Links to generations table
+  sessionId: int("sessionId"),  // Links to execution session if executed
+  
+  // Generation details
+  prompt: text("prompt").notNull(),
+  llmProvider: varchar("llmProvider", { length: 64 }).notNull(),
+  llmModel: varchar("llmModel", { length: 128 }),
+  
+  // Input context
+  inputFiles: json("inputFiles"),  // Files provided as context
+  dnaTemplatesUsed: json("dnaTemplatesUsed"),  // DNA templates applied
+  blocksUsed: json("blocksUsed"),  // Solution blocks used
+  
+  // Output
+  outputFiles: json("outputFiles").notNull(),  // Generated files
+  outputSummary: text("outputSummary"),  // AI-generated summary
+  
+  // Auto-fix tracking
+  hadErrors: boolean("hadErrors").default(false).notNull(),
+  autoFixIterations: int("autoFixIterations").default(0).notNull(),
+  finalStatus: mysqlEnum("finalStatus", [
+    "success",        // Generated and executed successfully
+    "fixed",          // Had errors but auto-fixed
+    "partial_fix",    // Some errors fixed, some remain
+    "failed",         // Could not fix errors
+    "not_executed"    // Generated but not executed
+  ]).default("not_executed").notNull(),
+  
+  // Cost tracking
+  promptTokens: int("promptTokens"),
+  completionTokens: int("completionTokens"),
+  totalCostUsd: decimal("totalCostUsd", { precision: 10, scale: 6 }),
+  
+  // Metadata
+  executionTimeMs: int("executionTimeMs"),
+  isBookmarked: boolean("isBookmarked").default(false).notNull(),
+  tags: json("tags"),  // User-defined tags
+  notes: text("notes"),  // User notes
+  
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type GenerationHistory = typeof generationHistory.$inferSelect;
+export type InsertGenerationHistory = typeof generationHistory.$inferInsert;
+
+/**
+ * Generation Iterations - Track each auto-fix iteration of a generation
+ */
+export const generationIterations = mysqlTable("generation_iterations", {
+  id: int("id").autoincrement().primaryKey(),
+  historyId: int("historyId").notNull(),  // Links to generation_history
+  iterationNumber: int("iterationNumber").notNull(),
+  
+  // Version content
+  files: json("files").notNull(),  // Files at this iteration
+  diffFromPrevious: text("diffFromPrevious"),  // Unified diff from previous iteration
+  
+  // What triggered this iteration
+  trigger: mysqlEnum("iterationTrigger", [
+    "initial",        // First generation
+    "auto_fix",       // Auto-fix iteration
+    "manual_edit",    // User edited code
+    "regenerate",     // User requested regeneration
+    "council_fix"     // Council of Five suggested fix
+  ]).notNull(),
+  
+  // Execution result at this iteration
+  executionStatus: mysqlEnum("iterationExecStatus", [
+    "pending",
+    "success",
+    "error",
+    "not_run"
+  ]).default("not_run").notNull(),
+  errorCount: int("errorCount").default(0).notNull(),
+  errors: json("errors"),  // Errors at this iteration
+  
+  // Fix details (if trigger is auto_fix or council_fix)
+  fixStrategy: varchar("fixStrategy", { length: 32 }),
+  fixPrompt: text("fixPrompt"),
+  fixTokens: int("fixTokens"),
+  
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type GenerationIteration = typeof generationIterations.$inferSelect;
+export type InsertGenerationIteration = typeof generationIterations.$inferInsert;
+
+/**
+ * Preview Sessions - Track live preview sessions for web apps
+ */
+export const previewSessions = mysqlTable("preview_sessions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  historyId: int("historyId"),  // Links to generation_history
+  sessionId: int("sessionId"),  // Links to execution_sessions
+  
+  // Preview configuration
+  framework: mysqlEnum("framework", ["react", "vue", "vanilla", "nextjs"]).default("react").notNull(),
+  deviceType: mysqlEnum("deviceType", ["desktop", "tablet", "mobile"]).default("desktop").notNull(),
+  viewportWidth: int("viewportWidth").default(1280).notNull(),
+  viewportHeight: int("viewportHeight").default(720).notNull(),
+  
+  // WebContainer state
+  containerId: varchar("containerId", { length: 128 }),
+  containerUrl: varchar("containerUrl", { length: 512 }),
+  status: mysqlEnum("status", [
+    "initializing",
+    "installing",
+    "building",
+    "running",
+    "error",
+    "stopped"
+  ]).default("initializing").notNull(),
+  
+  // Hot reload tracking
+  lastReloadAt: timestamp("lastReloadAt"),
+  reloadCount: int("reloadCount").default(0).notNull(),
+  
+  // Error overlay
+  hasErrors: boolean("hasErrors").default(false).notNull(),
+  errorOverlay: text("errorOverlay"),  // HTML content for error overlay
+  
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type PreviewSession = typeof previewSessions.$inferSelect;
+export type InsertPreviewSession = typeof previewSessions.$inferInsert;
