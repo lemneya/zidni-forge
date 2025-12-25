@@ -89,6 +89,14 @@
 - [x] Post-generation council validation
 - [x] Tests for council service (14 tests passing)
 
+## Phase 2.5: Council LLM Selection Feature (COMPLETED)
+- [x] Add LLM providers configuration with strengths/descriptions
+- [x] Add agent-to-LLM mapping in council sessions
+- [x] Update Council UI with LLM dropdown for each agent
+- [x] Integrate LLM selection into debate generation
+- [x] Update council service to use selected LLMs
+- [x] Quick presets (All Default, Premium Mix, Fast & Efficient)
+
 ## Phase 3: App DNA + Personal DSL (Future)
 - [ ] App DNA profile storage
 - [ ] Pattern learning from past generations

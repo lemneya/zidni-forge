@@ -8,6 +8,7 @@ import { createGatekeeper, validateChanges, analyzePrompt } from "./services/con
 import { createBlockAssembler, BLOCK_TEMPLATES } from "./services/blockAssembler";
 import { createGenerationPipeline, generateCode, getSolutionOptions } from "./services/generationPipeline";
 import { CouncilOfFive, AGENT_PERSONAS, runCouncilReview } from "./services/councilOfFive";
+import { LLM_PROVIDERS, getAvailableLLMs, getRecommendedLLMsForAgent, validateAgentLLMConfig, type AgentLLMConfig, type LLMProviderId } from "./services/llmProviders";
 
 export const appRouter = router({
   system: systemRouter,
@@ -462,6 +463,23 @@ export const appRouter = router({
       return Object.values(AGENT_PERSONAS);
     }),
 
+    // Get all available LLM providers
+    getLLMProviders: protectedProcedure.query(() => {
+      return getAvailableLLMs();
+    }),
+
+    // Get all LLM providers (including unavailable)
+    getAllLLMProviders: protectedProcedure.query(() => {
+      return Object.values(LLM_PROVIDERS);
+    }),
+
+    // Get recommended LLMs for a specific agent
+    getRecommendedLLMs: protectedProcedure
+      .input(z.object({ agentType: z.string() }))
+      .query(({ input }) => {
+        return getRecommendedLLMsForAgent(input.agentType);
+      }),
+
     // Start a new council session
     startSession: protectedProcedure
       .input(z.object({
@@ -494,13 +512,25 @@ export const appRouter = router({
         generationId: z.number(),
         proposal: z.string(),
         context: z.string().optional(),
-        maxRounds: z.number().optional()
+        maxRounds: z.number().optional(),
+        llmConfig: z.object({
+          sage: z.string().optional(),
+          critic: z.string().optional(),
+          builder: z.string().optional(),
+          guard: z.string().optional(),
+          advocate: z.string().optional()
+        }).optional()
       }))
       .mutation(async ({ ctx, input }) => {
         const project = await db.getProjectById(input.projectId, ctx.user.id);
         if (!project) throw new Error("Project not found");
 
-        const council = new CouncilOfFive(input.projectId);
+        // Validate and apply LLM configuration
+        const validatedLLMConfig = input.llmConfig 
+          ? validateAgentLLMConfig(input.llmConfig as Partial<AgentLLMConfig>)
+          : undefined;
+
+        const council = new CouncilOfFive(input.projectId, validatedLLMConfig);
         const decision = await council.runFullSession(
           {
             projectId: input.projectId,

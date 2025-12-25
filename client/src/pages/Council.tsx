@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { toast } from "sonner";
 import { 
   Users, 
@@ -24,7 +24,12 @@ import {
   ThumbsUp,
   ThumbsDown,
   MinusCircle,
-  ArrowLeft
+  ArrowLeft,
+  ChevronDown,
+  Settings2,
+  Cpu,
+  Zap,
+  Brain
 } from "lucide-react";
 import { Link, useParams } from "wouter";
 
@@ -57,6 +62,12 @@ const VOTE_ICONS: Record<string, React.ReactNode> = {
   reject: <XCircle className="w-5 h-5 text-red-400" />,
   approve_with_changes: <AlertCircle className="w-5 h-5 text-amber-400" />,
   abstain: <MinusCircle className="w-5 h-5 text-gray-400" />
+};
+
+const SPEED_BADGES: Record<string, { color: string; icon: React.ReactNode }> = {
+  fast: { color: "text-green-400 bg-green-500/20", icon: <Zap className="w-3 h-3" /> },
+  medium: { color: "text-amber-400 bg-amber-500/20", icon: <Cpu className="w-3 h-3" /> },
+  slow: { color: "text-red-400 bg-red-500/20", icon: <Brain className="w-3 h-3" /> }
 };
 
 interface AgentCardProps {
@@ -102,24 +113,20 @@ function ArgumentCard({ agentType, position, argument, reasoning, confidence }: 
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <span className="text-xl">{AGENT_EMOJIS[agentType]}</span>
-          <span className="font-medium capitalize">{agentType}</span>
-          <div className="flex items-center gap-1 ml-2">
+          <span className="font-medium capitalize">{agentType.replace('_', ' ')}</span>
+          <div className="flex items-center gap-1">
             {POSITION_ICONS[position]}
             <span className="text-sm capitalize">{position}</span>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">Confidence:</span>
+          <span className="text-xs text-muted-foreground">Confidence:</span>
           <Progress value={confidence} className="w-20 h-2" />
-          <span className="text-sm font-medium">{confidence}%</span>
+          <span className="text-xs font-medium">{confidence}%</span>
         </div>
       </div>
-      <p className="text-sm mb-2">{argument}</p>
-      {reasoning && (
-        <p className="text-xs text-muted-foreground border-t border-border pt-2 mt-2">
-          {reasoning}
-        </p>
-      )}
+      <p className="text-sm font-medium text-amber-400 mb-2">{argument}</p>
+      <p className="text-sm text-muted-foreground">{reasoning}</p>
     </div>
   );
 }
@@ -137,18 +144,18 @@ function VoteCard({ agentType, vote, confidence, reasoning, requiredChanges }: V
     <div className={`glass-card p-4 border ${AGENT_COLORS[agentType]}`}>
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <span className="text-2xl">{AGENT_EMOJIS[agentType]}</span>
-          <span className="font-medium capitalize">{agentType}</span>
+          <span className="text-xl">{AGENT_EMOJIS[agentType]}</span>
+          <span className="font-medium capitalize">{agentType.replace('_', ' ')}</span>
         </div>
         <div className="flex items-center gap-2">
           {VOTE_ICONS[vote]}
-          <span className="font-medium capitalize">{vote.replace(/_/g, ' ')}</span>
+          <span className="text-sm font-medium capitalize">{vote.replace(/_/g, ' ')}</span>
         </div>
       </div>
-      <div className="flex items-center gap-2 mb-2">
-        <span className="text-sm text-muted-foreground">Confidence:</span>
+      <div className="flex items-center gap-2 mb-3">
+        <span className="text-xs text-muted-foreground">Confidence:</span>
         <Progress value={confidence} className="flex-1 h-2" />
-        <span className="text-sm font-medium">{confidence}%</span>
+        <span className="text-xs font-medium">{confidence}%</span>
       </div>
       <p className="text-sm text-muted-foreground">{reasoning}</p>
       {requiredChanges && requiredChanges.length > 0 && (
@@ -165,20 +172,104 @@ function VoteCard({ agentType, vote, confidence, reasoning, requiredChanges }: V
   );
 }
 
+// LLM Selection Component
+interface LLMSelectorProps {
+  agentType: string;
+  selectedLLM: string;
+  onSelect: (llmId: string) => void;
+  llmProviders: any[];
+}
+
+function LLMSelector({ agentType, selectedLLM, onSelect, llmProviders }: LLMSelectorProps) {
+  const availableProviders = llmProviders.filter(p => p.available);
+  const recommendedProviders = availableProviders.filter(p => p.bestFor.includes(agentType));
+  
+  return (
+    <div className={`p-3 rounded-lg border ${AGENT_COLORS[agentType]}`}>
+      <div className="flex items-center gap-2 mb-2">
+        <span className="text-lg">{AGENT_EMOJIS[agentType]}</span>
+        <span className="font-medium capitalize text-sm">{agentType}</span>
+      </div>
+      <Select value={selectedLLM} onValueChange={onSelect}>
+        <SelectTrigger className="h-8 text-xs">
+          <SelectValue placeholder="Select LLM" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="default">
+            <div className="flex items-center gap-2">
+              <span>🤖</span>
+              <span>Default (Built-in)</span>
+            </div>
+          </SelectItem>
+          {recommendedProviders.length > 0 && (
+            <>
+              <div className="px-2 py-1 text-xs text-muted-foreground font-medium">
+                Recommended for {agentType}
+              </div>
+              {recommendedProviders.map(provider => (
+                <SelectItem key={provider.id} value={provider.id}>
+                  <div className="flex items-center gap-2">
+                    <span>{provider.icon}</span>
+                    <span>{provider.name}</span>
+                    <Badge variant="outline" className={`text-[10px] ${SPEED_BADGES[provider.speed]?.color}`}>
+                      {provider.speed}
+                    </Badge>
+                  </div>
+                </SelectItem>
+              ))}
+            </>
+          )}
+          {availableProviders.filter(p => !p.bestFor.includes(agentType)).length > 0 && (
+            <>
+              <div className="px-2 py-1 text-xs text-muted-foreground font-medium">
+                Other Available
+              </div>
+              {availableProviders.filter(p => !p.bestFor.includes(agentType)).map(provider => (
+                <SelectItem key={provider.id} value={provider.id}>
+                  <div className="flex items-center gap-2">
+                    <span>{provider.icon}</span>
+                    <span>{provider.name}</span>
+                    <Badge variant="outline" className={`text-[10px] ${SPEED_BADGES[provider.speed]?.color}`}>
+                      {provider.speed}
+                    </Badge>
+                  </div>
+                </SelectItem>
+              ))}
+            </>
+          )}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+type TabType = "agents" | "review" | "session" | "history";
+
 export default function Council() {
   const { user, loading: authLoading } = useAuth();
   const params = useParams<{ projectId?: string }>();
   const projectId = params.projectId ? parseInt(params.projectId) : undefined;
   
-  const [activeTab, setActiveTab] = useState("agents");
+  const [activeTab, setActiveTab] = useState<TabType>("agents");
   const [proposal, setProposal] = useState("");
   const [context, setContext] = useState("");
   const [selectedProject, setSelectedProject] = useState<string>(projectId?.toString() || "");
   const [activeSessionId, setActiveSessionId] = useState<number | null>(null);
+  const [showLLMConfig, setShowLLMConfig] = useState(false);
+  
+  // LLM Configuration State
+  const [llmConfig, setLLMConfig] = useState({
+    sage: "default",
+    critic: "default",
+    builder: "default",
+    guard: "default",
+    advocate: "default"
+  });
   
   // Queries
   const { data: agents } = trpc.council.getAgents.useQuery();
   const { data: projects } = trpc.projects.list.useQuery();
+  const { data: llmProviders } = trpc.council.getAllLLMProviders.useQuery();
   const { data: sessions } = trpc.council.getSessionsByProject.useQuery(
     { projectId: parseInt(selectedProject) },
     { enabled: !!selectedProject }
@@ -212,8 +303,16 @@ export default function Council() {
       generationId: 0, // Will be created
       proposal,
       context: context || undefined,
-      maxRounds: 2
+      maxRounds: 2,
+      llmConfig: llmConfig
     });
+  };
+  
+  const updateLLMConfig = (agentType: string, llmId: string) => {
+    setLLMConfig(prev => ({
+      ...prev,
+      [agentType]: llmId
+    }));
   };
   
   if (authLoading) {
@@ -262,28 +361,58 @@ export default function Council() {
       </header>
       
       <main className="container py-8">
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="glass-card p-1 mb-6">
-            <TabsTrigger value="agents" className="flex items-center gap-2">
-              <Users className="w-4 h-4" />
-              Agents
-            </TabsTrigger>
-            <TabsTrigger value="review" className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4" />
-              New Review
-            </TabsTrigger>
-            <TabsTrigger value="session" className="flex items-center gap-2" disabled={!activeSessionId}>
-              <MessageSquare className="w-4 h-4" />
-              Active Session
-            </TabsTrigger>
-            <TabsTrigger value="history" className="flex items-center gap-2">
-              <History className="w-4 h-4" />
-              History
-            </TabsTrigger>
-          </TabsList>
-          
-          {/* Agents Tab */}
-          <TabsContent value="agents">
+        {/* Custom Tab Navigation */}
+        <div className="glass-card p-1 mb-6 inline-flex gap-1">
+          <button
+            onClick={() => setActiveTab("agents")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              activeTab === "agents" 
+                ? "bg-primary text-primary-foreground" 
+                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            Agents
+          </button>
+          <button
+            onClick={() => setActiveTab("review")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              activeTab === "review" 
+                ? "bg-primary text-primary-foreground" 
+                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+            }`}
+          >
+            <Sparkles className="w-4 h-4" />
+            New Review
+          </button>
+          <button
+            onClick={() => activeSessionId && setActiveTab("session")}
+            disabled={!activeSessionId}
+            className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              activeTab === "session" 
+                ? "bg-primary text-primary-foreground" 
+                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+            } ${!activeSessionId ? "opacity-50 cursor-not-allowed" : ""}`}
+          >
+            <MessageSquare className="w-4 h-4" />
+            Active Session
+          </button>
+          <button
+            onClick={() => setActiveTab("history")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              activeTab === "history" 
+                ? "bg-primary text-primary-foreground" 
+                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+            }`}
+          >
+            <History className="w-4 h-4" />
+            History
+          </button>
+        </div>
+        
+        {/* Agents Tab */}
+        {activeTab === "agents" && (
+          <div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {agents?.map((agent) => (
                 <AgentCard
@@ -296,11 +425,58 @@ export default function Council() {
               ))}
             </div>
             
+            {/* LLM Providers Info */}
+            {llmProviders && (
+              <div className="glass-card p-6 mt-8">
+                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                  <Cpu className="w-5 h-5 text-primary" />
+                  Available LLM Providers
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {llmProviders.map((provider) => (
+                    <div 
+                      key={provider.id} 
+                      className={`p-4 rounded-lg border ${provider.available ? 'border-border' : 'border-border/50 opacity-50'}`}
+                    >
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="text-2xl">{provider.icon}</span>
+                        <div>
+                          <h4 className="font-medium">{provider.name}</h4>
+                          <p className="text-xs text-muted-foreground">{provider.company}</p>
+                        </div>
+                        {!provider.available && (
+                          <Badge variant="outline" className="ml-auto text-xs">Coming Soon</Badge>
+                        )}
+                      </div>
+                      <p className="text-sm text-muted-foreground mb-2">{provider.description}</p>
+                      <div className="flex flex-wrap gap-1 mb-2">
+                        {provider.strengths.slice(0, 3).map((strength: string, i: number) => (
+                          <Badge key={i} variant="outline" className="text-xs">
+                            {strength}
+                          </Badge>
+                        ))}
+                      </div>
+                      <div className="flex items-center gap-2 text-xs">
+                        <Badge className={SPEED_BADGES[provider.speed]?.color}>
+                          {SPEED_BADGES[provider.speed]?.icon}
+                          <span className="ml-1">{provider.speed}</span>
+                        </Badge>
+                        <Badge variant="outline">
+                          Cost: {provider.cost}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            
+            {/* How it works section */}
             <div className="glass-card p-6 mt-8">
               <h3 className="text-lg font-semibold mb-4">How the Council Works</h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="flex flex-col items-center text-center">
-                  <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center mb-3">
+                <div className="text-center">
+                  <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-3">
                     <MessageSquare className="w-6 h-6 text-primary" />
                   </div>
                   <h4 className="font-medium mb-1">1. Debate</h4>
@@ -308,17 +484,17 @@ export default function Council() {
                     All five agents analyze your proposal and present their arguments
                   </p>
                 </div>
-                <div className="flex flex-col items-center text-center">
-                  <div className="w-12 h-12 rounded-full bg-accent/20 flex items-center justify-center mb-3">
-                    <Vote className="w-6 h-6 text-accent" />
+                <div className="text-center">
+                  <div className="w-12 h-12 rounded-full bg-amber-500/20 flex items-center justify-center mx-auto mb-3">
+                    <Vote className="w-6 h-6 text-amber-400" />
                   </div>
                   <h4 className="font-medium mb-1">2. Vote</h4>
                   <p className="text-sm text-muted-foreground">
                     Each agent casts their vote based on the debate
                   </p>
                 </div>
-                <div className="flex flex-col items-center text-center">
-                  <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center mb-3">
+                <div className="text-center">
+                  <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-3">
                     <CheckCircle className="w-6 h-6 text-green-400" />
                   </div>
                   <h4 className="font-medium mb-1">3. Consensus</h4>
@@ -328,262 +504,313 @@ export default function Council() {
                 </div>
               </div>
             </div>
-          </TabsContent>
-          
-          {/* New Review Tab */}
-          <TabsContent value="review">
-            <div className="max-w-2xl mx-auto">
-              <Card className="glass-card">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Sparkles className="w-5 h-5 text-primary" />
-                    Start Council Review
-                  </CardTitle>
-                  <CardDescription>
-                    Submit a proposal for the Council of Five to debate and vote on
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">Project</label>
-                    <Select value={selectedProject} onValueChange={setSelectedProject}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a project" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {projects?.map((project) => (
-                          <SelectItem key={project.id} value={project.id.toString()}>
-                            {project.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">Proposal</label>
-                    <Textarea
-                      placeholder="Describe what you want the council to review... e.g., 'Add dark mode support to the app using a ThemeProvider'"
-                      value={proposal}
-                      onChange={(e) => setProposal(e.target.value)}
-                      rows={4}
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">Additional Context (Optional)</label>
-                    <Textarea
-                      placeholder="Any additional context, constraints, or preferences..."
-                      value={context}
-                      onChange={(e) => setContext(e.target.value)}
-                      rows={3}
-                    />
-                  </div>
-                  
-                  <Button
-                    onClick={handleStartReview}
-                    disabled={runReview.isPending || !selectedProject || !proposal}
-                    className="w-full"
-                  >
-                    {runReview.isPending ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Council is Deliberating...
-                      </>
-                    ) : (
-                      <>
-                        <Play className="w-4 h-4 mr-2" />
-                        Start Council Review
-                      </>
-                    )}
-                  </Button>
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-          
-          {/* Active Session Tab */}
-          <TabsContent value="session">
-            {activeSession ? (
-              <div className="space-y-6">
-                {/* Session Header */}
-                <div className="glass-card p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <h3 className="text-lg font-semibold">Session #{activeSession.session.id}</h3>
-                      <p className="text-sm text-muted-foreground">
-                        {activeSession.session.topic}
+          </div>
+        )}
+        
+        {/* New Review Tab */}
+        {activeTab === "review" && (
+          <div className="max-w-2xl mx-auto">
+            <Card className="glass-card">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-primary" />
+                  Start Council Review
+                </CardTitle>
+                <CardDescription>
+                  Submit a proposal for the Council of Five to debate and vote on
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Project</label>
+                  <Select value={selectedProject} onValueChange={setSelectedProject}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a project" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {projects?.map((project) => (
+                        <SelectItem key={project.id} value={project.id.toString()}>
+                          {project.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Proposal</label>
+                  <Textarea
+                    placeholder="Describe what you want the council to review... e.g., 'Add dark mode support to the app using a ThemeProvider'"
+                    value={proposal}
+                    onChange={(e) => setProposal(e.target.value)}
+                    rows={4}
+                  />
+                </div>
+                
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Additional Context (Optional)</label>
+                  <Textarea
+                    placeholder="Any additional context, constraints, or preferences..."
+                    value={context}
+                    onChange={(e) => setContext(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+                
+                {/* LLM Configuration Section */}
+                <Collapsible open={showLLMConfig} onOpenChange={setShowLLMConfig}>
+                  <CollapsibleTrigger asChild>
+                    <Button variant="outline" className="w-full justify-between">
+                      <div className="flex items-center gap-2">
+                        <Settings2 className="w-4 h-4" />
+                        Configure Agent LLMs
+                      </div>
+                      <ChevronDown className={`w-4 h-4 transition-transform ${showLLMConfig ? 'rotate-180' : ''}`} />
+                    </Button>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="mt-4">
+                    <div className="p-4 rounded-lg border border-border bg-card/50">
+                      <p className="text-sm text-muted-foreground mb-4">
+                        Select which LLM powers each council member based on their strengths. 
+                        Recommended LLMs are shown first for each agent.
                       </p>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <Badge variant={
-                        activeSession.session.status === "completed" ? "default" :
-                        activeSession.session.status === "deadlocked" ? "destructive" :
-                        "secondary"
-                      }>
-                        {activeSession.session.status}
-                      </Badge>
-                      {activeSession.session.confidenceScore && (
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm text-muted-foreground">Confidence:</span>
-                          <Progress value={activeSession.session.confidenceScore} className="w-24 h-2" />
-                          <span className="text-sm font-medium">{activeSession.session.confidenceScore}%</span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {llmProviders && ['sage', 'critic', 'builder', 'guard', 'advocate'].map(agentType => (
+                          <LLMSelector
+                            key={agentType}
+                            agentType={agentType}
+                            selectedLLM={llmConfig[agentType as keyof typeof llmConfig]}
+                            onSelect={(llmId) => updateLLMConfig(agentType, llmId)}
+                            llmProviders={llmProviders}
+                          />
+                        ))}
+                      </div>
+                      
+                      {/* Quick presets */}
+                      <div className="mt-4 pt-4 border-t border-border">
+                        <p className="text-xs text-muted-foreground mb-2">Quick Presets:</p>
+                        <div className="flex flex-wrap gap-2">
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => setLLMConfig({
+                              sage: "default",
+                              critic: "default",
+                              builder: "default",
+                              guard: "default",
+                              advocate: "default"
+                            })}
+                          >
+                            All Default
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => setLLMConfig({
+                              sage: "gpt-4o",
+                              critic: "claude-3-opus",
+                              builder: "gpt-4o",
+                              guard: "claude-3-opus",
+                              advocate: "gpt-4o-mini"
+                            })}
+                          >
+                            Premium Mix
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => setLLMConfig({
+                              sage: "gpt-4o-mini",
+                              critic: "claude-3-haiku",
+                              builder: "gpt-4o-mini",
+                              guard: "claude-3-haiku",
+                              advocate: "gpt-4o-mini"
+                            })}
+                          >
+                            Fast & Efficient
+                          </Button>
                         </div>
-                      )}
+                      </div>
                     </div>
-                  </div>
-                  
-                  {activeSession.session.finalDecision && (
-                    <div className="p-4 rounded-lg bg-primary/10 border border-primary/20">
-                      <h4 className="font-medium mb-2">Final Decision</h4>
-                      <p className="text-sm whitespace-pre-wrap">{activeSession.session.finalDecision}</p>
+                  </CollapsibleContent>
+                </Collapsible>
+                
+                <Button
+                  onClick={handleStartReview}
+                  disabled={runReview.isPending || !selectedProject || !proposal}
+                  className="w-full"
+                >
+                  {runReview.isPending ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Council is Deliberating...
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-4 h-4 mr-2" />
+                      Start Council Review
+                    </>
+                  )}
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+        
+        {/* Active Session Tab */}
+        {activeTab === "session" && activeSession && (
+          <div className="space-y-6">
+            {/* Session Header */}
+            <div className="glass-card p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-lg font-semibold">Session #{activeSession.session.id}</h3>
+                  <p className="text-sm text-muted-foreground">
+                    {activeSession.session.topic}
+                  </p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <Badge variant={activeSession.session.status === "completed" ? "default" : "secondary"}>
+                    {activeSession.session.status}
+                  </Badge>
+                  {activeSession.session.confidenceScore && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-muted-foreground">Confidence:</span>
+                      <Progress value={activeSession.session.confidenceScore} className="w-24 h-2" />
+                      <span className="text-sm font-medium">{activeSession.session.confidenceScore}%</span>
                     </div>
                   )}
                 </div>
-                
-                {/* Debate Rounds */}
-                {activeSession.rounds.length > 0 && (
-                  <div className="glass-card p-6">
-                    <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                      <MessageSquare className="w-5 h-5" />
-                      Debate Rounds ({activeSession.rounds.length})
-                    </h3>
-                    <ScrollArea className="h-[400px] pr-4">
-                      <div className="space-y-6">
-                        {activeSession.rounds.map((round, roundIndex) => (
-                          <div key={round.id} className="space-y-3">
-                            <div className="flex items-center gap-2">
-                              <Badge variant="outline">Round {round.roundNumber}</Badge>
-                              <span className="text-sm text-muted-foreground">{round.topic}</span>
-                            </div>
-                            <div className="space-y-3 pl-4 border-l-2 border-border">
-                              {round.arguments?.map((arg: any, argIndex: number) => (
-                                <ArgumentCard
-                                  key={argIndex}
-                                  agentType={arg.agentType}
-                                  position={arg.position}
-                                  argument={arg.argument}
-                                  reasoning={arg.reasoning || ""}
-                                  confidence={arg.confidence}
-                                />
-                              ))}
-                            </div>
-                            {round.summary && (
-                              <div className="p-3 rounded-lg bg-muted/50 text-sm">
-                                <span className="font-medium">Summary:</span> {round.summary}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </ScrollArea>
-                  </div>
-                )}
-                
-                {/* Votes */}
-                {activeSession.votes.length > 0 && (
-                  <div className="glass-card p-6">
-                    <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                      <Vote className="w-5 h-5" />
-                      Final Votes
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {activeSession.votes.map((vote: any) => (
-                        <VoteCard
-                          key={vote.id}
-                          agentType={vote.agentType}
-                          vote={vote.vote}
-                          confidence={vote.confidence}
-                          reasoning={vote.reasoning || ""}
-                          requiredChanges={vote.requiredChanges ? JSON.parse(vote.requiredChanges) : undefined}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="glass-card p-12 text-center">
-                <MessageSquare className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-                <h3 className="text-lg font-semibold mb-2">No Active Session</h3>
-                <p className="text-muted-foreground mb-4">Start a new review to see the council in action</p>
-                <Button onClick={() => setActiveTab("review")}>
-                  Start New Review
-                </Button>
-              </div>
-            )}
-          </TabsContent>
-          
-          {/* History Tab */}
-          <TabsContent value="history">
-            <div className="space-y-4">
-              <div className="flex items-center gap-4 mb-6">
-                <Select value={selectedProject} onValueChange={setSelectedProject}>
-                  <SelectTrigger className="w-64">
-                    <SelectValue placeholder="Select a project" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {projects?.map((project) => (
-                      <SelectItem key={project.id} value={project.id.toString()}>
-                        {project.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
               </div>
               
-              {sessions && sessions.length > 0 ? (
-                <div className="space-y-3">
-                  {sessions.map((session) => (
-                    <div
-                      key={session.id}
-                      className="glass-card p-4 cursor-pointer hover:border-primary/50 transition-all"
-                      onClick={() => {
-                        setActiveSessionId(session.id);
-                        setActiveTab("session");
-                      }}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h4 className="font-medium">Session #{session.id}</h4>
-                          <p className="text-sm text-muted-foreground truncate max-w-md">
-                            {session.topic}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <Badge variant={
-                            session.status === "completed" ? "default" :
-                            session.status === "deadlocked" ? "destructive" :
-                            "secondary"
-                          }>
-                            {session.status}
-                          </Badge>
-                          {session.confidenceScore && (
-                            <span className="text-sm font-medium">{session.confidenceScore}%</span>
-                          )}
-                          <span className="text-xs text-muted-foreground">
-                            {new Date(session.createdAt).toLocaleDateString()}
-                          </span>
-                        </div>
+              {/* Final Decision */}
+              {activeSession.session.finalDecision && (
+                <div className="p-4 rounded-lg bg-card border border-border">
+                  <h4 className="font-semibold mb-2">Final Decision</h4>
+                  <p className="text-lg font-bold mb-2">
+                    Council Decision: {activeSession.session.finalDecision.toUpperCase()}
+                  </p>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Vote Tally: {activeSession.votes?.filter((v: any) => v.vote === 'approve' || v.vote === 'approve_with_changes').length || 0} approve, {activeSession.votes?.filter((v: any) => v.vote === 'reject').length || 0} reject, {activeSession.votes?.filter((v: any) => v.vote === 'abstain').length || 0} abstain
+                  </p>
+                  
+                  {/* Key Points from Debate */}
+                  {activeSession.rounds && activeSession.rounds.length > 0 && (
+                    <div className="mb-4">
+                      <p className="text-sm font-medium mb-2">Key Points from Debate:</p>
+                      <ul className="text-sm text-muted-foreground space-y-1">
+                        {activeSession.rounds.flatMap((round: any) => 
+                          round.arguments?.map((arg: any, i: number) => (
+                            <li key={`${round.id}-${i}`}>
+                              - {AGENT_EMOJIS[arg.agentType]} {agents?.find(a => a.type === arg.agentType)?.name}: {arg.argument}
+                            </li>
+                          )) || []
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                  
+                  {(activeSession.session as any).requiredChanges && (
+                    <div>
+                      <p className="text-sm font-medium text-amber-400 mb-1">Required Changes:</p>
+                      <p className="text-sm text-muted-foreground">{(activeSession.session as any).requiredChanges}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+            
+            {/* Debate Rounds */}
+            {activeSession.rounds && activeSession.rounds.length > 0 && (
+              <div className="glass-card p-6">
+                <h4 className="font-semibold mb-4">Debate Rounds ({activeSession.rounds.length})</h4>
+                <div className="space-y-6">
+                  {activeSession.rounds.map((round: any) => (
+                    <div key={round.id} className="space-y-4">
+                      <h5 className="text-sm font-medium text-muted-foreground">Round {round.roundNumber}</h5>
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        {round.arguments?.map((arg: any, i: number) => (
+                          <ArgumentCard
+                            key={i}
+                            agentType={arg.agentType}
+                            position={arg.position}
+                            argument={arg.argument}
+                            reasoning={arg.reasoning}
+                            confidence={arg.confidence}
+                          />
+                        ))}
                       </div>
                     </div>
                   ))}
                 </div>
-              ) : (
-                <div className="glass-card p-12 text-center">
-                  <History className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-                  <h3 className="text-lg font-semibold mb-2">No Session History</h3>
-                  <p className="text-muted-foreground">
-                    {selectedProject 
-                      ? "No council sessions found for this project"
-                      : "Select a project to view session history"
-                    }
-                  </p>
+              </div>
+            )}
+            
+            {/* Final Votes */}
+            {activeSession.votes && activeSession.votes.length > 0 && (
+              <div className="glass-card p-6">
+                <h4 className="font-semibold mb-4">Final Votes</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {activeSession.votes.map((vote: any, i: number) => (
+                    <VoteCard
+                      key={i}
+                      agentType={vote.agentType}
+                      vote={vote.vote}
+                      confidence={vote.confidence}
+                      reasoning={vote.reasoning || ""}
+                      requiredChanges={vote.requiredChanges}
+                    />
+                  ))}
                 </div>
-              )}
-            </div>
-          </TabsContent>
-        </Tabs>
+              </div>
+            )}
+          </div>
+        )}
+        
+        {/* History Tab */}
+        {activeTab === "history" && (
+          <div>
+            {!selectedProject ? (
+              <div className="glass-card p-8 text-center">
+                <History className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                <p className="text-muted-foreground">Select a project to view council history</p>
+              </div>
+            ) : sessions && sessions.length > 0 ? (
+              <div className="space-y-4">
+                {sessions.map((session: any) => (
+                  <div 
+                    key={session.id} 
+                    className="glass-card p-4 cursor-pointer hover:bg-muted/50 transition-colors"
+                    onClick={() => {
+                      setActiveSessionId(session.id);
+                      setActiveTab("session");
+                    }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="font-medium">Session #{session.id}</h4>
+                        <p className="text-sm text-muted-foreground line-clamp-1">{session.topic}</p>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <Badge variant={session.status === "completed" ? "default" : "secondary"}>
+                          {session.finalDecision || session.status}
+                        </Badge>
+                        {session.confidenceScore && (
+                          <span className="text-sm text-muted-foreground">{session.confidenceScore}% confidence</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="glass-card p-8 text-center">
+                <History className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                <p className="text-muted-foreground">No council sessions yet for this project</p>
+              </div>
+            )}
+          </div>
+        )}
       </main>
     </div>
   );

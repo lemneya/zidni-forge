@@ -225,6 +225,9 @@ export interface CouncilDecision {
   debateRounds: DebateRoundResult[];
 }
 
+// Import LLM config types
+import { type AgentLLMConfig, type LLMProviderId, LLM_PROVIDERS, DEFAULT_AGENT_LLMS } from "./llmProviders";
+
 /**
  * The Council of Five orchestrator
  */
@@ -233,10 +236,27 @@ export class CouncilOfFive {
   private gatekeeper: ConstitutionalGatekeeper;
   private rulesContext: string = "";
   private userContext: string = "";
+  private llmConfig: AgentLLMConfig;
   
-  constructor(projectId: number) {
+  constructor(projectId: number, llmConfig?: AgentLLMConfig) {
     this.projectId = projectId;
     this.gatekeeper = new ConstitutionalGatekeeper(projectId);
+    this.llmConfig = llmConfig || {
+      sage: "default",
+      critic: "default",
+      builder: "default",
+      guard: "default",
+      advocate: "default"
+    };
+  }
+  
+  /**
+   * Get the LLM provider info for an agent
+   */
+  getLLMForAgent(agentType: AgentType): { id: LLMProviderId; name: string } {
+    const llmId = this.llmConfig[agentType];
+    const provider = LLM_PROVIDERS[llmId];
+    return { id: llmId, name: provider?.name || "Default" };
   }
   
   /**
