@@ -24,8 +24,13 @@ import {
   Shield,
   Lightbulb,
   ArrowRight,
-  Wand2
+  Wand2,
+  DollarSign,
+  Calculator,
+  TrendingDown
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { toast } from "sonner";
 
 export default function Generate() {
@@ -53,6 +58,27 @@ export default function Generate() {
   const analyzePrompt = trpc.rules.analyzePrompt.useMutation();
 
   const [analysis, setAnalysis] = useState<any>(null);
+  const [selectedLLM, setSelectedLLM] = useState<string>("manus");
+  
+  // Cost estimation
+  const { data: llmProviders } = trpc.council.getAllLLMProviders.useQuery();
+  const { data: pricingData } = trpc.council.getPricingComparison.useQuery();
+  
+  // Estimate tokens based on prompt length (rough approximation: 1 token ≈ 4 chars)
+  const estimatedInputTokens = Math.ceil(prompt.length / 4) + 500; // Add base context
+  const estimatedOutputTokens = Math.ceil(estimatedInputTokens * 2); // Assume 2x output
+  
+  const selectedProviderPricing = pricingData?.find(p => p.providerId === selectedLLM);
+  const estimatedCost = selectedProviderPricing ? {
+    inputCost: (estimatedInputTokens / 1_000_000) * selectedProviderPricing.inputPer1M,
+    outputCost: (estimatedOutputTokens / 1_000_000) * selectedProviderPricing.outputPer1M,
+    get total() { return this.inputCost + this.outputCost; },
+    get formatted() {
+      if (this.total === 0) return "FREE";
+      if (this.total < 0.001) return "<$0.001";
+      return `$${this.total.toFixed(4)}`;
+    }
+  } : null;
 
   useEffect(() => {
     if (params.projectId) {
@@ -281,6 +307,94 @@ export default function Generate() {
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
               />
+            </div>
+
+            {/* Cost Estimator */}
+            <div className="mb-6 p-4 rounded-lg bg-gradient-to-r from-primary/5 to-purple-500/5 border border-primary/20">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <Calculator className="w-4 h-4 text-primary" />
+                  <span className="text-sm font-medium">Cost Estimator</span>
+                </div>
+                <Link href="/pricing">
+                  <Button variant="ghost" size="sm" className="text-xs">
+                    <TrendingDown className="w-3 h-3 mr-1" />
+                    Compare Pricing
+                  </Button>
+                </Link>
+              </div>
+              
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {/* LLM Selection */}
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1 block">LLM Provider</Label>
+                  <Select value={selectedLLM} onValueChange={setSelectedLLM}>
+                    <SelectTrigger className="h-9">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {llmProviders?.filter(p => p.available).map(provider => (
+                        <SelectItem key={provider.id} value={provider.id}>
+                          <span className="flex items-center gap-2">
+                            <span>{provider.icon}</span>
+                            <span>{provider.name}</span>
+                            {provider.isBuiltIn && (
+                              <Badge variant="outline" className="text-[10px] py-0 text-green-400 border-green-500/30">
+                                Free
+                              </Badge>
+                            )}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                {/* Token Estimates */}
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1 block">Est. Input</Label>
+                  <div className="h-9 flex items-center px-3 rounded-md bg-muted/30 text-sm font-mono">
+                    {estimatedInputTokens.toLocaleString()} tokens
+                  </div>
+                </div>
+                
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1 block">Est. Output</Label>
+                  <div className="h-9 flex items-center px-3 rounded-md bg-muted/30 text-sm font-mono">
+                    {estimatedOutputTokens.toLocaleString()} tokens
+                  </div>
+                </div>
+                
+                {/* Cost */}
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1 block">Est. Cost</Label>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div className={`h-9 flex items-center justify-center px-3 rounded-md text-sm font-bold ${
+                        estimatedCost?.total === 0 
+                          ? "bg-green-500/20 text-green-400" 
+                          : "bg-amber-500/20 text-amber-400"
+                      }`}>
+                        <DollarSign className="w-3 h-3 mr-1" />
+                        {estimatedCost?.formatted || "--"}
+                      </div>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <div className="text-xs space-y-1">
+                        <div>Input: ${estimatedCost?.inputCost.toFixed(6) || "0"}</div>
+                        <div>Output: ${estimatedCost?.outputCost.toFixed(6) || "0"}</div>
+                        <div className="pt-1 border-t border-border">Based on {selectedProviderPricing?.name || "--"} pricing</div>
+                      </div>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+              </div>
+              
+              {prompt.length > 0 && (
+                <div className="mt-3 text-xs text-muted-foreground">
+                  ℹ️ Estimates based on ~{Math.ceil(prompt.length / 4)} prompt tokens + 500 context tokens. Actual usage may vary.
+                </div>
+              )}
             </div>
 
             {/* Options */}

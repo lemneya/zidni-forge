@@ -559,3 +559,40 @@ export const dnaInstallHistory = mysqlTable("dna_install_history", {
 
 export type DnaInstallHistory = typeof dnaInstallHistory.$inferSelect;
 export type InsertDnaInstallHistory = typeof dnaInstallHistory.$inferInsert;
+
+/**
+ * User API Keys - Store encrypted API keys for external providers
+ */
+export const userApiKeys = mysqlTable("user_api_keys", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  provider: mysqlEnum("provider", [
+    "openai",
+    "anthropic",
+    "google",
+    "elevenlabs",
+    "stability",
+    "replicate",
+    "suno",
+    "runway",
+    "pika",
+    "zhipu",
+    "deepseek",
+    "mistral",
+    "groq",
+    "together",
+    "minimax"
+  ]).notNull(),
+  keyName: varchar("keyName", { length: 128 }).notNull(),  // User-friendly name
+  encryptedKey: text("encryptedKey").notNull(),  // Encrypted API key
+  keyPrefix: varchar("keyPrefix", { length: 16 }),  // First few chars for display (e.g., "sk-...abc")
+  isValid: boolean("isValid").default(true).notNull(),
+  lastValidatedAt: timestamp("lastValidatedAt"),
+  lastUsedAt: timestamp("lastUsedAt"),
+  usageCount: int("usageCount").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type UserApiKey = typeof userApiKeys.$inferSelect;
+export type InsertUserApiKey = typeof userApiKeys.$inferInsert;

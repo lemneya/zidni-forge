@@ -223,3 +223,15 @@
 - [x] Show estimated cost before generation (estimateCost function)
 - [x] Add PricingComparison component with table and card views
 - [x] 141 tests passing
+
+## New Features: Pricing, Cost Estimator, API Keys (COMPLETED)
+- [x] Create dedicated Pricing page (/pricing route)
+- [x] Add provider comparison with sorting and filtering
+- [x] Include cost calculator widget on Pricing page
+- [x] Add real-time cost estimator to Generate page
+- [x] Show estimated cost based on prompt length
+- [x] Build API Key Management Settings page (/settings route)
+- [x] Secure storage for user API keys (encrypted with AES-256)
+- [x] Key validation before saving (format + API test)
+- [x] Support for 15 providers: OpenAI, Anthropic, Google, ElevenLabs, Stability AI, Replicate, Suno, Runway, Pika, Zhipu, DeepSeek, Mistral, Groq, Together, MiniMax
+- [x] Test all new features (141 tests passing)

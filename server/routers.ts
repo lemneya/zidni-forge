@@ -13,6 +13,17 @@ import { createAppDNAService } from "./services/appDnaService";
 import { githubImporter } from "./services/githubImporter";
 import { createDNABankService, PERFECT_10_DNA } from "./services/dnaBankService";
 import { aiProvidersRouter } from "./api/routers/ai-providers";
+import { 
+  PROVIDER_CONFIGS, 
+  encryptApiKey, 
+  decryptApiKey, 
+  getKeyPrefix, 
+  validateKeyFormat, 
+  testApiKey,
+  getAllProviders,
+  getProvidersByCategory,
+  getProviderConfig
+} from "./services/apiKeysService";
 
 export const appRouter = router({
   system: systemRouter,
@@ -1007,6 +1018,177 @@ export const appRouter = router({
         compatibleWith: dna.compatibleWith
       }));
     }),
+  }),
+
+  // ============================================
+  // API KEYS - User API Key Management
+  // ============================================
+  apiKeys: router({
+    // Get all provider configurations
+    getProviders: publicProcedure.query(() => {
+      return getAllProviders();
+    }),
+
+    // Get providers by category
+    getProvidersByCategory: publicProcedure
+      .input(z.object({ category: z.enum(["llm", "voice", "image", "video", "music", "multi"]) }))
+      .query(({ input }) => {
+        return getProvidersByCategory(input.category);
+      }),
+
+    // Get single provider config
+    getProviderConfig: publicProcedure
+      .input(z.object({ providerId: z.string() }))
+      .query(({ input }) => {
+        return getProviderConfig(input.providerId);
+      }),
+
+    // Get user's saved API keys (without actual key values)
+    list: protectedProcedure.query(async ({ ctx }) => {
+      const keys = await db.getUserApiKeys(ctx.user.id);
+      return keys.map(key => ({
+        id: key.id,
+        provider: key.provider,
+        keyName: key.keyName,
+        keyPrefix: key.keyPrefix,
+        isValid: key.isValid,
+        lastValidatedAt: key.lastValidatedAt,
+        lastUsedAt: key.lastUsedAt,
+        usageCount: key.usageCount,
+        createdAt: key.createdAt
+      }));
+    }),
+
+    // Add a new API key
+    add: protectedProcedure
+      .input(z.object({
+        provider: z.string(),
+        keyName: z.string().min(1).max(128),
+        apiKey: z.string().min(1)
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // Validate key format
+        const formatValidation = validateKeyFormat(input.provider, input.apiKey);
+        if (!formatValidation.valid) {
+          throw new Error(formatValidation.error);
+        }
+
+        // Test the key
+        const testResult = await testApiKey(input.provider, input.apiKey);
+        
+        // Encrypt and store
+        const encryptedKey = encryptApiKey(input.apiKey);
+        const keyPrefix = getKeyPrefix(input.apiKey);
+
+        const keyId = await db.createUserApiKey({
+          userId: ctx.user.id,
+          provider: input.provider as any,
+          keyName: input.keyName,
+          encryptedKey,
+          keyPrefix,
+          isValid: testResult.valid,
+          lastValidatedAt: new Date()
+        });
+
+        return {
+          id: keyId,
+          isValid: testResult.valid,
+          error: testResult.error
+        };
+      }),
+
+    // Update an API key
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        keyName: z.string().min(1).max(128).optional(),
+        apiKey: z.string().min(1).optional()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const existingKey = await db.getUserApiKeyById(input.id, ctx.user.id);
+        if (!existingKey) {
+          throw new Error("API key not found");
+        }
+
+        const updates: any = {};
+        
+        if (input.keyName) {
+          updates.keyName = input.keyName;
+        }
+
+        if (input.apiKey) {
+          // Validate new key format
+          const formatValidation = validateKeyFormat(existingKey.provider, input.apiKey);
+          if (!formatValidation.valid) {
+            throw new Error(formatValidation.error);
+          }
+
+          // Test the new key
+          const testResult = await testApiKey(existingKey.provider, input.apiKey);
+          
+          updates.encryptedKey = encryptApiKey(input.apiKey);
+          updates.keyPrefix = getKeyPrefix(input.apiKey);
+          updates.isValid = testResult.valid;
+          updates.lastValidatedAt = new Date();
+        }
+
+        await db.updateUserApiKey(input.id, ctx.user.id, updates);
+        return { success: true };
+      }),
+
+    // Delete an API key
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        await db.deleteUserApiKey(input.id, ctx.user.id);
+        return { success: true };
+      }),
+
+    // Validate an existing key
+    validate: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const key = await db.getUserApiKeyById(input.id, ctx.user.id);
+        if (!key) {
+          throw new Error("API key not found");
+        }
+
+        const decryptedKey = decryptApiKey(key.encryptedKey);
+        const testResult = await testApiKey(key.provider, decryptedKey);
+
+        await db.updateUserApiKey(input.id, ctx.user.id, {
+          isValid: testResult.valid,
+          lastValidatedAt: new Date()
+        });
+
+        return {
+          isValid: testResult.valid,
+          error: testResult.error
+        };
+      }),
+
+    // Get decrypted key for use (internal only, logs usage)
+    getKeyForUse: protectedProcedure
+      .input(z.object({ provider: z.string() }))
+      .mutation(async ({ ctx, input }) => {
+        const keys = await db.getUserApiKeys(ctx.user.id);
+        const key = keys.find(k => k.provider === input.provider && k.isValid);
+        
+        if (!key) {
+          return { hasKey: false, apiKey: null };
+        }
+
+        // Log usage
+        await db.updateUserApiKey(key.id, ctx.user.id, {
+          lastUsedAt: new Date(),
+          usageCount: key.usageCount + 1
+        });
+
+        return {
+          hasKey: true,
+          apiKey: decryptApiKey(key.encryptedKey)
+        };
+      }),
   }),
 });
 

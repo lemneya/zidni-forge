@@ -9,7 +9,8 @@ import {
   InsertGeneration, generations, Generation,
   InsertGenerationVersion, generationVersions,
   InsertAgentMistake, agentMistakes,
-  InsertAppDna, appDna
+  InsertAppDna, appDna,
+  InsertUserApiKey, userApiKeys, UserApiKey
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -883,4 +884,90 @@ export async function deleteTemplateFiles(templateId: number) {
   if (!db) throw new Error("Database not available");
   
   await db.delete(templateFiles).where(eq(templateFiles.templateId, templateId));
+}
+
+
+// ============================================
+// USER API KEYS OPERATIONS
+// ============================================
+
+export async function createUserApiKey(apiKey: InsertUserApiKey): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(userApiKeys).values(apiKey);
+  return result[0].insertId;
+}
+
+export async function getUserApiKeys(userId: number): Promise<UserApiKey[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(userApiKeys)
+    .where(eq(userApiKeys.userId, userId))
+    .orderBy(desc(userApiKeys.createdAt));
+}
+
+export async function getUserApiKeyById(keyId: number, userId: number): Promise<UserApiKey | null> {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const results = await db.select().from(userApiKeys)
+    .where(and(
+      eq(userApiKeys.id, keyId),
+      eq(userApiKeys.userId, userId)
+    ))
+    .limit(1);
+  
+  return results[0] || null;
+}
+
+export async function getUserApiKeyByProvider(userId: number, provider: string): Promise<UserApiKey | null> {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const results = await db.select().from(userApiKeys)
+    .where(and(
+      eq(userApiKeys.userId, userId),
+      eq(userApiKeys.provider, provider as any),
+      eq(userApiKeys.isValid, true)
+    ))
+    .limit(1);
+  
+  return results[0] || null;
+}
+
+export async function updateUserApiKey(keyId: number, userId: number, data: Partial<InsertUserApiKey>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(userApiKeys)
+    .set(data)
+    .where(and(
+      eq(userApiKeys.id, keyId),
+      eq(userApiKeys.userId, userId)
+    ));
+}
+
+export async function deleteUserApiKey(keyId: number, userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(userApiKeys)
+    .where(and(
+      eq(userApiKeys.id, keyId),
+      eq(userApiKeys.userId, userId)
+    ));
+}
+
+export async function incrementApiKeyUsage(keyId: number) {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.update(userApiKeys)
+    .set({ 
+      usageCount: sql`${userApiKeys.usageCount} + 1`,
+      lastUsedAt: new Date()
+    })
+    .where(eq(userApiKeys.id, keyId));
 }

@@ -17,7 +17,10 @@ import {
   Users,
   Dna,
   Database,
-  Wand2
+  Wand2,
+  Settings,
+  DollarSign,
+  Key
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -110,6 +113,18 @@ export default function Dashboard() {
             <div className="nav-item">
               <Wand2 className="w-5 h-5" />
               <span>Media Generation</span>
+            </div>
+          </Link>
+          <Link href="/pricing">
+            <div className="nav-item">
+              <DollarSign className="w-5 h-5" />
+              <span>Pricing</span>
+            </div>
+          </Link>
+          <Link href="/settings">
+            <div className="nav-item">
+              <Key className="w-5 h-5" />
+              <span>API Keys</span>
             </div>
           </Link>
         </nav>

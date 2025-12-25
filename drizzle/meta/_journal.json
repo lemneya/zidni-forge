@@ -36,6 +36,13 @@
       "when": 1766686250519,
       "tag": "0004_smart_hiroim",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1766699191484,
+      "tag": "0005_melted_victor_mancha",
+      "breakpoints": true
     }
   ]
 }
