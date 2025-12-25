@@ -24,6 +24,21 @@ import {
   getProvidersByCategory,
   getProviderConfig
 } from "./services/apiKeysService";
+import {
+  executeCode,
+  executeTypeScript,
+  parseErrors,
+  type SandboxFile,
+  type ExecutionResult,
+  type ParsedError
+} from "./services/sandboxService";
+import {
+  createAutoFixSession,
+  runAutoFix,
+  quickFix,
+  getFixStats,
+  type AutoFixSession
+} from "./services/autoFixService";
 
 export const appRouter = router({
   system: systemRouter,
@@ -1188,6 +1203,124 @@ export const appRouter = router({
           hasKey: true,
           apiKey: decryptApiKey(key.encryptedKey)
         };
+      }),
+  }),
+
+  // ============================================
+  // CODE EXECUTION SANDBOX
+  // ============================================
+  sandbox: router({
+    // Execute code in sandbox
+    execute: protectedProcedure
+      .input(z.object({
+        files: z.array(z.object({
+          path: z.string(),
+          content: z.string(),
+          isEntryPoint: z.boolean().optional()
+        })),
+        entryFile: z.string(),
+        runtime: z.enum(["node", "python", "browser"]),
+        timeout: z.number().optional()
+      }))
+      .mutation(async ({ input }): Promise<ExecutionResult> => {
+        return executeCode({
+          runtime: input.runtime,
+          entryFile: input.entryFile,
+          files: input.files,
+          timeout: input.timeout
+        });
+      }),
+
+    // Execute TypeScript with type checking
+    executeTypeScript: protectedProcedure
+      .input(z.object({
+        files: z.array(z.object({
+          path: z.string(),
+          content: z.string(),
+          isEntryPoint: z.boolean().optional()
+        })),
+        entryFile: z.string(),
+        timeout: z.number().optional()
+      }))
+      .mutation(async ({ input }): Promise<ExecutionResult> => {
+        return executeTypeScript({
+          runtime: "node",
+          entryFile: input.entryFile,
+          files: input.files,
+          timeout: input.timeout
+        });
+      }),
+
+    // Quick fix a single error
+    quickFix: protectedProcedure
+      .input(z.object({
+        code: z.string(),
+        error: z.object({
+          type: z.enum(["syntax", "type", "runtime", "logic", "import", "build"]),
+          severity: z.enum(["fatal", "error", "warning", "info"]),
+          code: z.string().optional(),
+          message: z.string(),
+          file: z.string().optional(),
+          line: z.number().optional(),
+          column: z.number().optional(),
+          snippet: z.string().optional(),
+          stack: z.string().optional()
+        }),
+        llmProvider: z.string().optional()
+      }))
+      .mutation(async ({ input }) => {
+        return quickFix(input.code, input.error as ParsedError, input.llmProvider);
+      }),
+
+    // Run auto-fix loop
+    autoFix: protectedProcedure
+      .input(z.object({
+        files: z.array(z.object({
+          path: z.string(),
+          content: z.string(),
+          isEntryPoint: z.boolean().optional()
+        })),
+        entryFile: z.string(),
+        runtime: z.enum(["node", "python", "browser"]),
+        config: z.object({
+          maxAttempts: z.number().optional(),
+          maxTotalIterations: z.number().optional(),
+          llmProvider: z.string().optional(),
+          projectId: z.number().optional(),
+          useCouncil: z.boolean().optional(),
+          timeout: z.number().optional()
+        }).optional()
+      }))
+      .mutation(async ({ input }) => {
+        const session = createAutoFixSession(
+          input.files,
+          input.entryFile,
+          input.runtime,
+          input.config
+        );
+        
+        const result = await runAutoFix(session);
+        const stats = getFixStats(result);
+        
+        return {
+          files: result.files,
+          originalErrors: result.originalErrors,
+          fixedErrors: result.fixedErrors,
+          remainingErrors: result.remainingErrors,
+          attempts: result.attempts,
+          stats
+        };
+      }),
+
+    // Parse errors from output (utility endpoint)
+    parseErrors: publicProcedure
+      .input(z.object({
+        stderr: z.string(),
+        stdout: z.string(),
+        runtime: z.enum(["node", "python", "browser"])
+      }))
+      .query(({ input }) => {
+        return parseErrors(input.stderr, input.stdout, input.runtime);
       }),
   }),
 });

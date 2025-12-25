@@ -235,3 +235,49 @@
 - [x] Key validation before saving (format + API test)
 - [x] Support for 15 providers: OpenAI, Anthropic, Google, ElevenLabs, Stability AI, Replicate, Suno, Runway, Pika, Zhipu, DeepSeek, Mistral, Groq, Together, MiniMax
 - [x] Test all new features (141 tests passing)
+
+## CRITICAL: Code Execution Sandbox & Error Auto-Fix Loop (COMPLETED)
+
+### Phase 1: Architecture Design
+- [x] Design sandbox execution architecture (docs/SANDBOX_ARCHITECTURE.md)
+- [x] Define execution session schema (code, output, errors, iterations)
+- [x] Design error classification system (syntax, runtime, type, logic, import, build)
+- [x] Plan auto-fix iteration limits and strategies (direct, context, rewrite, council)
+
+### Phase 2: Code Execution Service
+- [x] Implement sandbox execution service (sandboxService.ts)
+- [x] Support multiple runtimes: Node.js, Python, Browser JS
+- [x] File system management (multi-file support)
+- [x] Output streaming (stdout, stderr)
+- [x] Timeout and resource limits
+
+### Phase 3: Error Detection System
+- [x] Parse compiler/transpiler errors (TypeScript, ESLint)
+- [x] Capture runtime exceptions with stack traces
+- [x] Classify error severity (fatal, error, warning, info)
+- [x] Extract error context (file, line, column, code snippet)
+- [x] Parse Python errors
+
+### Phase 4: Auto-Fix Loop
+- [x] Create fix prompt templates for each error type
+- [x] Implement iterative fix cycle (max 5 attempts per error, 20 total)
+- [x] Track fix history and prevent regression
+- [x] Use Constitutional Gatekeeper to validate fixes
+- [x] Integrate Council of Five for complex fixes (council strategy)
+- [x] Confidence scoring for fix quality
+
+### Phase 5: Sandbox UI
+- [x] Build code editor with syntax highlighting
+- [x] Console output panel with error highlighting
+- [x] Error list with quick-fix buttons
+- [x] Auto-fix progress indicator
+- [x] Fix statistics display (success rate, strategies used)
+- [x] One-click "Auto-Fix All" button
+
+### Phase 6: Testing
+- [x] Test syntax error detection (22 tests)
+- [x] Test runtime error detection
+- [x] Test TypeScript type error parsing
+- [x] Test iteration limit enforcement
+- [x] Test fix validation logic
+- [x] 163 tests passing total

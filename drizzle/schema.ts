@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, json, boolean } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, json, boolean, decimal } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -596,3 +596,120 @@ export const userApiKeys = mysqlTable("user_api_keys", {
 
 export type UserApiKey = typeof userApiKeys.$inferSelect;
 export type InsertUserApiKey = typeof userApiKeys.$inferInsert;
+
+
+// ============================================
+// CODE EXECUTION SANDBOX TABLES
+// ============================================
+
+/**
+ * Execution Sessions - Track each code execution attempt
+ */
+export const executionSessions = mysqlTable("execution_sessions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  projectId: int("projectId"),
+  generationId: int("generationId"),
+  sessionType: mysqlEnum("sessionType", ["sandbox", "preview", "test"]).default("sandbox").notNull(),
+  status: mysqlEnum("status", ["pending", "running", "success", "error", "timeout"]).default("pending").notNull(),
+  runtime: mysqlEnum("runtime", ["node", "python", "browser"]).default("node").notNull(),
+  entryFile: varchar("entryFile", { length: 255 }).notNull(),
+  output: text("output"),  // Combined stdout
+  errorOutput: text("errorOutput"),  // Combined stderr
+  exitCode: int("exitCode"),
+  executionTimeMs: int("executionTimeMs"),
+  iterationCount: int("iterationCount").default(0).notNull(),
+  maxIterations: int("maxIterations").default(5).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  completedAt: timestamp("completedAt"),
+});
+
+export type ExecutionSession = typeof executionSessions.$inferSelect;
+export type InsertExecutionSession = typeof executionSessions.$inferInsert;
+
+/**
+ * Execution Files - Files within an execution session
+ */
+export const executionFiles = mysqlTable("execution_files", {
+  id: int("id").autoincrement().primaryKey(),
+  sessionId: int("sessionId").notNull(),
+  filePath: varchar("filePath", { length: 512 }).notNull(),
+  content: text("content").notNull(),
+  version: int("version").default(1).notNull(),
+  isEntryPoint: boolean("isEntryPoint").default(false).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ExecutionFile = typeof executionFiles.$inferSelect;
+export type InsertExecutionFile = typeof executionFiles.$inferInsert;
+
+/**
+ * Execution Errors - Detected errors with full context
+ */
+export const executionErrors = mysqlTable("execution_errors", {
+  id: int("id").autoincrement().primaryKey(),
+  sessionId: int("sessionId").notNull(),
+  errorType: mysqlEnum("errorType", ["syntax", "type", "runtime", "logic", "import", "build"]).notNull(),
+  severity: mysqlEnum("severity", ["fatal", "error", "warning", "info"]).default("error").notNull(),
+  errorCode: varchar("errorCode", { length: 64 }),  // e.g., "TS2322", "E_MODULE_NOT_FOUND"
+  message: text("message").notNull(),
+  filePath: varchar("filePath", { length: 512 }),
+  lineNumber: int("lineNumber"),
+  columnNumber: int("columnNumber"),
+  codeSnippet: text("codeSnippet"),  // Surrounding code context
+  stackTrace: text("stackTrace"),
+  isFixed: boolean("isFixed").default(false).notNull(),
+  fixedByAttemptId: int("fixedByAttemptId"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ExecutionError = typeof executionErrors.$inferSelect;
+export type InsertExecutionError = typeof executionErrors.$inferInsert;
+
+/**
+ * Fix Attempts - Each auto-fix iteration
+ */
+export const fixAttempts = mysqlTable("fix_attempts", {
+  id: int("id").autoincrement().primaryKey(),
+  errorId: int("errorId").notNull(),
+  sessionId: int("sessionId").notNull(),
+  attemptNumber: int("attemptNumber").notNull(),
+  strategy: mysqlEnum("strategy", ["direct", "context", "rewrite", "council"]).default("direct").notNull(),
+  llmProvider: varchar("llmProvider", { length: 64 }).notNull(),
+  promptUsed: text("promptUsed"),
+  promptTokens: int("promptTokens"),
+  completionTokens: int("completionTokens"),
+  originalCode: text("originalCode"),
+  fixedCode: text("fixedCode").notNull(),
+  diffPatch: text("diffPatch"),  // Unified diff format
+  result: mysqlEnum("result", ["success", "partial", "failed", "rejected"]).default("failed").notNull(),
+  rejectionReason: text("rejectionReason"),  // Why fix was rejected (Constitutional, Council, etc.)
+  newErrorsIntroduced: int("newErrorsIntroduced").default(0).notNull(),
+  executionTimeMs: int("executionTimeMs"),
+  costUsd: decimal("costUsd", { precision: 10, scale: 6 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type FixAttempt = typeof fixAttempts.$inferSelect;
+export type InsertFixAttempt = typeof fixAttempts.$inferInsert;
+
+/**
+ * Fix History - Summary of fix sessions for analytics
+ */
+export const fixHistory = mysqlTable("fix_history", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  sessionId: int("sessionId").notNull(),
+  totalErrors: int("totalErrors").notNull(),
+  errorsFixed: int("errorsFixed").notNull(),
+  totalAttempts: int("totalAttempts").notNull(),
+  successRate: decimal("successRate", { precision: 5, scale: 2 }),  // 0.00 to 100.00
+  totalCostUsd: decimal("totalCostUsd", { precision: 10, scale: 6 }),
+  totalTimeMs: int("totalTimeMs"),
+  strategies: json("strategies"),  // { direct: 5, context: 2, council: 1 }
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type FixHistory = typeof fixHistory.$inferSelect;
+export type InsertFixHistory = typeof fixHistory.$inferInsert;

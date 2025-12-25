@@ -20,7 +20,8 @@ import {
   Wand2,
   Settings,
   DollarSign,
-  Key
+  Key,
+  Terminal
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -125,6 +126,12 @@ export default function Dashboard() {
             <div className="nav-item">
               <Key className="w-5 h-5" />
               <span>API Keys</span>
+            </div>
+          </Link>
+          <Link href="/sandbox">
+            <div className="nav-item">
+              <Terminal className="w-5 h-5" />
+              <span>Sandbox</span>
             </div>
           </Link>
         </nav>
