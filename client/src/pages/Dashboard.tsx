@@ -21,7 +21,8 @@ import {
   Settings,
   DollarSign,
   Key,
-  Terminal
+  Terminal,
+  LayoutTemplate
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -132,6 +133,12 @@ export default function Dashboard() {
             <div className="nav-item">
               <Terminal className="w-5 h-5" />
               <span>Sandbox</span>
+            </div>
+          </Link>
+          <Link href="/templates">
+            <div className="nav-item">
+              <LayoutTemplate className="w-5 h-5" />
+              <span>Templates</span>
             </div>
           </Link>
         </nav>

@@ -70,6 +70,34 @@ import {
   generatePreviewWrapper,
   DEVICE_FRAMES
 } from "./services/livePreviewService";
+import {
+  listVoices,
+  textToSpeech,
+  cloneVoice,
+  designVoice,
+  textToImage,
+  textToVideo,
+  imageToVideo,
+  queryVideoStatus,
+  generateMusic,
+  playAudio,
+  getGeneratedFiles,
+  deleteGeneratedFile,
+  getFileInfo
+} from "./services/minimaxService";
+import {
+  getAllTemplates,
+  getTemplateById,
+  getTemplatesByCategory,
+  getTemplatesByStack,
+  getTemplatesByDifficulty,
+  searchTemplates,
+  getTemplateCategories,
+  getPopularTemplates,
+  getRecentTemplates,
+  cloneTemplate,
+  getTemplateStats
+} from "./services/templatesService";
 
 export const appRouter = router({
   system: systemRouter,
@@ -1605,6 +1633,250 @@ export const appRouter = router({
         const device = DEVICE_FRAMES.find(d => d.name === input.deviceName) || DEVICE_FRAMES[0];
         return generatePreviewWrapper(input.previewUrl, device, input.showFrame);
       }),
+  }),
+
+  // ============================================
+  // MINIMAX MEDIA GENERATION
+  // ============================================
+  minimax: router({
+    // List available voices
+    listVoices: protectedProcedure
+      .input(z.object({
+        type: z.enum(["all", "system", "voice_cloning"]).optional()
+      }).optional())
+      .query(async ({ input }) => {
+        return listVoices(input?.type || "all");
+      }),
+
+    // Text to speech
+    textToSpeech: protectedProcedure
+      .input(z.object({
+        text: z.string().min(1).max(5000),
+        voiceId: z.string().optional(),
+        speed: z.number().min(0.5).max(2).optional(),
+        volume: z.number().min(0).max(10).optional(),
+        pitch: z.number().min(-12).max(12).optional(),
+        emotion: z.enum(["happy", "sad", "angry", "fearful", "disgusted", "surprised", "neutral"]).optional(),
+        language: z.string().optional(),
+        format: z.enum(["mp3", "wav", "pcm", "flac"]).optional()
+      }))
+      .mutation(async ({ input }) => {
+        return textToSpeech(input.text, {
+          voiceId: input.voiceId,
+          speed: input.speed,
+          volume: input.volume,
+          pitch: input.pitch,
+          emotion: input.emotion,
+          language: input.language,
+          format: input.format
+        });
+      }),
+
+    // Clone voice
+    cloneVoice: protectedProcedure
+      .input(z.object({
+        voiceId: z.string(),
+        audioFile: z.string(),
+        previewText: z.string(),
+        isUrl: z.boolean().optional()
+      }))
+      .mutation(async ({ input }) => {
+        return cloneVoice(input.voiceId, input.audioFile, input.previewText, input.isUrl);
+      }),
+
+    // Design voice
+    designVoice: protectedProcedure
+      .input(z.object({
+        prompt: z.string(),
+        previewText: z.string(),
+        voiceId: z.string().optional()
+      }))
+      .mutation(async ({ input }) => {
+        return designVoice(input.prompt, input.previewText, input.voiceId);
+      }),
+
+    // Text to image
+    textToImage: protectedProcedure
+      .input(z.object({
+        prompt: z.string().min(1).max(2000),
+        aspectRatio: z.enum(["1:1", "16:9", "4:3", "3:2", "2:3", "3:4", "9:16", "21:9"]).optional(),
+        count: z.number().min(1).max(9).optional(),
+        optimizePrompt: z.boolean().optional()
+      }))
+      .mutation(async ({ input }) => {
+        return textToImage(input.prompt, {
+          aspectRatio: input.aspectRatio,
+          count: input.count,
+          optimizePrompt: input.optimizePrompt
+        });
+      }),
+
+    // Text to video
+    textToVideo: protectedProcedure
+      .input(z.object({
+        prompt: z.string().min(1).max(2000),
+        model: z.enum(["T2V-01", "T2V-01-Director", "I2V-01", "I2V-01-Director", "I2V-01-live", "MiniMax-Hailuo-02"]).optional(),
+        duration: z.union([z.literal(6), z.literal(10)]).optional(),
+        resolution: z.enum(["768P", "1080P"]).optional(),
+        async: z.boolean().optional()
+      }))
+      .mutation(async ({ input }) => {
+        return textToVideo(input.prompt, {
+          model: input.model,
+          duration: input.duration,
+          resolution: input.resolution,
+          async: input.async
+        });
+      }),
+
+    // Image to video
+    imageToVideo: protectedProcedure
+      .input(z.object({
+        imagePath: z.string(),
+        prompt: z.string(),
+        model: z.enum(["I2V-01", "I2V-01-Director", "I2V-01-live"]).optional(),
+        async: z.boolean().optional()
+      }))
+      .mutation(async ({ input }) => {
+        return imageToVideo(input.imagePath, input.prompt, {
+          model: input.model,
+          async: input.async
+        });
+      }),
+
+    // Query video status
+    queryVideoStatus: protectedProcedure
+      .input(z.object({ taskId: z.string() }))
+      .query(async ({ input }) => {
+        return queryVideoStatus(input.taskId);
+      }),
+
+    // Generate music
+    generateMusic: protectedProcedure
+      .input(z.object({
+        prompt: z.string().min(10).max(300),
+        lyrics: z.string().min(10).max(600),
+        format: z.enum(["mp3", "wav", "pcm"]).optional(),
+        sampleRate: z.number().optional(),
+        bitrate: z.number().optional()
+      }))
+      .mutation(async ({ input }) => {
+        return generateMusic(input.prompt, input.lyrics, {
+          format: input.format,
+          sampleRate: input.sampleRate,
+          bitrate: input.bitrate
+        });
+      }),
+
+    // Play audio
+    playAudio: protectedProcedure
+      .input(z.object({
+        filePath: z.string(),
+        isUrl: z.boolean().optional()
+      }))
+      .mutation(async ({ input }) => {
+        return playAudio(input.filePath, input.isUrl);
+      }),
+
+    // Get generated files
+    getGeneratedFiles: protectedProcedure.query(async () => {
+      return getGeneratedFiles();
+    }),
+
+    // Delete generated file
+    deleteFile: protectedProcedure
+      .input(z.object({ filePath: z.string() }))
+      .mutation(async ({ input }) => {
+        const deleted = await deleteGeneratedFile(input.filePath);
+        return { success: deleted };
+      }),
+
+    // Get file info
+    getFileInfo: protectedProcedure
+      .input(z.object({ filePath: z.string() }))
+      .query(({ input }) => {
+        return getFileInfo(input.filePath);
+      }),
+  }),
+
+  // ============================================
+  // PROJECT TEMPLATES
+  // ============================================
+  templates: router({
+    // Get all templates
+    getAll: publicProcedure.query(() => {
+      return getAllTemplates();
+    }),
+
+    // Get template by ID
+    getById: publicProcedure
+      .input(z.object({ id: z.string() }))
+      .query(({ input }) => {
+        return getTemplateById(input.id);
+      }),
+
+    // Get templates by category
+    getByCategory: publicProcedure
+      .input(z.object({ category: z.string() }))
+      .query(({ input }) => {
+        return getTemplatesByCategory(input.category);
+      }),
+
+    // Get templates by stack
+    getByStack: publicProcedure
+      .input(z.object({ stack: z.string() }))
+      .query(({ input }) => {
+        return getTemplatesByStack(input.stack);
+      }),
+
+    // Get templates by difficulty
+    getByDifficulty: publicProcedure
+      .input(z.object({ difficulty: z.enum(["beginner", "intermediate", "advanced"]) }))
+      .query(({ input }) => {
+        return getTemplatesByDifficulty(input.difficulty);
+      }),
+
+    // Search templates
+    search: publicProcedure
+      .input(z.object({ query: z.string() }))
+      .query(({ input }) => {
+        return searchTemplates(input.query);
+      }),
+
+    // Get categories
+    getCategories: publicProcedure.query(() => {
+      return getTemplateCategories();
+    }),
+
+    // Get popular templates
+    getPopular: publicProcedure
+      .input(z.object({ limit: z.number().optional() }).optional())
+      .query(({ input }) => {
+        return getPopularTemplates(input?.limit);
+      }),
+
+    // Get recent templates
+    getRecent: publicProcedure
+      .input(z.object({ limit: z.number().optional() }).optional())
+      .query(({ input }) => {
+        return getRecentTemplates(input?.limit);
+      }),
+
+    // Clone template
+    clone: protectedProcedure
+      .input(z.object({ templateId: z.string() }))
+      .mutation(({ input }) => {
+        const files = cloneTemplate(input.templateId);
+        if (!files) {
+          throw new Error("Template not found");
+        }
+        return { files };
+      }),
+
+    // Get stats
+    getStats: publicProcedure.query(() => {
+      return getTemplateStats();
+    }),
   }),
 });
 

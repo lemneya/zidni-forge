@@ -19,6 +19,7 @@ import Pricing from "./pages/Pricing";
 import Settings from "./pages/Settings";
 import Sandbox from "./pages/Sandbox";
 import History from "./pages/History";
+import Templates from "./pages/Templates";
 
 function Router() {
   return (
@@ -38,6 +39,7 @@ function Router() {
       <Route path="/settings" component={Settings} />
       <Route path="/sandbox" component={Sandbox} />
       <Route path="/history" component={History} />
+      <Route path="/templates" component={Templates} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

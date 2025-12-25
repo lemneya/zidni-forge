@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { trpc } from '@/lib/trpc';
+import MiniMaxStudio from '@/components/MiniMaxStudio';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -162,6 +163,9 @@ export default function MediaGeneration() {
             </Badge>
           </div>
         </div>
+
+        {/* MiniMax Studio - Direct Generation */}
+        <MiniMaxStudio />
 
         {/* Category Tabs */}
         <Tabs value={selectedCategory} onValueChange={setSelectedCategory}>

@@ -312,3 +312,39 @@
 
 ### Testing
 - [x] All 163 tests passing
+
+
+## WebContainers SDK Integration (COMPLETED)
+- [x] Create execution service with Node.js, Python, Browser JS runtimes
+- [x] Implement file system management (multi-file support)
+- [x] Add process management and output streaming
+- [x] Add timeout and resource limits
+- [x] Connected to Sandbox UI
+
+## MiniMax MCP Integration (COMPLETED)
+- [x] Discover available MiniMax MCP tools (10 tools found)
+- [x] Implement voice synthesis (text-to-speech with 4+ voices)
+- [x] Implement image generation (text-to-image with aspect ratios)
+- [x] Implement video generation (T2V-01, Director, Hailuo models)
+- [x] Implement music generation with lyrics
+- [x] Voice cloning and design voice features
+- [x] Image-to-video generation
+- [x] Video status polling for async tasks
+- [x] Connect to Media Generation UI (MiniMaxStudio component)
+- [x] Add generation progress tracking
+
+## Project Templates Gallery (COMPLETED)
+- [x] Create templates service with 6 starter apps
+- [x] Build 6 starter templates:
+  - [x] E-commerce storefront (React, Stripe, Cart)
+  - [x] Admin dashboard (Recharts, TanStack Table, Stats)
+  - [x] Chat application (WebSocket, AI integration)
+  - [x] Blog/CMS (MDX, SEO, Comments)
+  - [x] Landing page (Framer Motion, Pricing)
+  - [x] Flutter app shell (Firebase, Riverpod)
+- [x] Create Templates page UI (/templates)
+- [x] Implement one-click clone functionality
+- [x] Add template detail dialog with features
+- [x] Search, filtering, and category tabs
+- [x] Popular templates section
+- [x] 163 tests passing
