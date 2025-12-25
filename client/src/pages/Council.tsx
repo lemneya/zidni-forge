@@ -257,14 +257,18 @@ export default function Council() {
   const [activeSessionId, setActiveSessionId] = useState<number | null>(null);
   const [showLLMConfig, setShowLLMConfig] = useState(false);
   
-  // LLM Configuration State - GLM-4 as default for cost-effective reasoning
+  // LLM Configuration State - Manus as default (built-in, no API key required)
   const [llmConfig, setLLMConfig] = useState({
-    sage: "glm-4",
-    critic: "glm-4",
-    builder: "glm-4",
-    guard: "glm-4-flash",
-    advocate: "glm-4-flash"
+    sage: "manus",
+    critic: "manus",
+    builder: "manus",
+    guard: "manus-fast",
+    advocate: "manus-fast"
   });
+  
+  // Mid-session model switching
+  const [showMidSessionSwitch, setShowMidSessionSwitch] = useState(false);
+  const [pendingLLMSwitch, setPendingLLMSwitch] = useState<{agentType: string; newLLM: string} | null>(null);
   
   // Queries
   const { data: agents } = trpc.council.getAgents.useQuery();
@@ -593,15 +597,16 @@ export default function Council() {
                           <Button 
                             variant="outline" 
                             size="sm"
+                            className="border-green-500/50 text-green-400 hover:bg-green-500/10"
                             onClick={() => setLLMConfig({
-                              sage: "default",
-                              critic: "default",
-                              builder: "default",
-                              guard: "default",
-                              advocate: "default"
+                              sage: "manus",
+                              critic: "manus",
+                              builder: "manus",
+                              guard: "manus-fast",
+                              advocate: "manus-fast"
                             })}
                           >
-                            All Default
+                            🔥 Manus (Built-in)
                           </Button>
                           <Button 
                             variant="outline" 
@@ -609,8 +614,8 @@ export default function Council() {
                             onClick={() => setLLMConfig({
                               sage: "gpt-4o",
                               critic: "claude-3-opus",
-                              builder: "gpt-4o",
-                              guard: "claude-3-opus",
+                              builder: "claude-3-sonnet",
+                              guard: "claude-3-haiku",
                               advocate: "gpt-4o-mini"
                             })}
                           >
@@ -642,6 +647,20 @@ export default function Council() {
                             })}
                           >
                             🔮 GLM-4 (Best Value)
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            className="border-blue-500/50 text-blue-400 hover:bg-blue-500/10"
+                            onClick={() => setLLMConfig({
+                              sage: "deepseek-v3",
+                              critic: "glm-4",
+                              builder: "deepseek-v3",
+                              guard: "gemini-flash",
+                              advocate: "gemini-flash"
+                            })}
+                          >
+                            🌊 Budget Friendly
                           </Button>
                         </div>
                       </div>

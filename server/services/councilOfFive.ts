@@ -13,6 +13,7 @@
  */
 
 import { invokeLLM } from "../_core/llm";
+import { callLLM, callAgentLLM, type LLMResponse } from "./llmService";
 import * as db from "../db";
 import { ConstitutionalGatekeeper } from "./constitutionalGatekeeper";
 
@@ -242,12 +243,19 @@ export class CouncilOfFive {
     this.projectId = projectId;
     this.gatekeeper = new ConstitutionalGatekeeper(projectId);
     this.llmConfig = llmConfig || {
-      sage: "default",
-      critic: "default",
-      builder: "default",
-      guard: "default",
-      advocate: "default"
+      sage: "manus",
+      critic: "manus",
+      builder: "manus",
+      guard: "manus-fast",
+      advocate: "manus-fast"
     };
+  }
+  
+  /**
+   * Update LLM config mid-session (for A/B testing)
+   */
+  updateLLMConfig(newConfig: Partial<AgentLLMConfig>): void {
+    this.llmConfig = { ...this.llmConfig, ...newConfig };
   }
   
   /**
@@ -386,16 +394,24 @@ export class CouncilOfFive {
     userMessage += "\nProvide your argument following the format specified.";
     
     try {
-      const response = await invokeLLM({
+      // Use the multi-provider LLM service with the configured provider for this agent
+      const providerId = this.llmConfig[agentType];
+      const providerInfo = this.getLLMForAgent(agentType);
+      
+      console.log(`[Council] ${agentType} using ${providerInfo.name} (${providerId})`);
+      
+      const response = await callLLM({
+        providerId,
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userMessage }
-        ]
+        ],
+        maxTokens: 2048
       });
       
-      const messageContent = response.choices[0]?.message?.content;
-      const content = typeof messageContent === 'string' ? messageContent : '';
-      return this.parseAgentResponse(agentType, content);
+      console.log(`[Council] ${agentType} response received in ${response.latencyMs}ms, cost: ${response.cost?.formatted}`);
+      
+      return this.parseAgentResponse(agentType, response.content);
     } catch (error) {
       console.error(`Error getting argument from ${agentType}:`, error);
       return {

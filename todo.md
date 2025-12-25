@@ -213,3 +213,13 @@
 - [x] Map GLM-4 to appropriate Council agents
 - [x] Update agent recommendations
 - [x] Test GLM-4 integration (132 tests passing)
+
+## LLM Enhancements (COMPLETED)
+- [x] Add pricing comparison table for all LLM providers (16 providers with full pricing)
+- [x] Integrate Manus API as primary LLM option (built-in, no API key required)
+- [x] Implement model switching mid-session in Council (5 presets: Manus, GLM-4, Premium, Fast, Budget)
+- [x] Connect actual API calls for LLM inference (multi-provider LLM service)
+- [x] Add cost per token display (input/output per 1M tokens)
+- [x] Show estimated cost before generation (estimateCost function)
+- [x] Add PricingComparison component with table and card views
+- [x] 141 tests passing

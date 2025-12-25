@@ -8,7 +8,7 @@ import { createGatekeeper, validateChanges, analyzePrompt } from "./services/con
 import { createBlockAssembler, BLOCK_TEMPLATES } from "./services/blockAssembler";
 import { createGenerationPipeline, generateCode, getSolutionOptions } from "./services/generationPipeline";
 import { CouncilOfFive, AGENT_PERSONAS, runCouncilReview } from "./services/councilOfFive";
-import { LLM_PROVIDERS, getAvailableLLMs, getRecommendedLLMsForAgent, validateAgentLLMConfig, type AgentLLMConfig, type LLMProviderId } from "./services/llmProviders";
+import { LLM_PROVIDERS, LLM_PRESETS, getAvailableLLMs, getRecommendedLLMsForAgent, validateAgentLLMConfig, getPricingComparison, estimateCost, getBuiltInLLMs, type AgentLLMConfig, type LLMProviderId } from "./services/llmProviders";
 import { createAppDNAService } from "./services/appDnaService";
 import { githubImporter } from "./services/githubImporter";
 import { createDNABankService, PERFECT_10_DNA } from "./services/dnaBankService";
@@ -484,6 +484,32 @@ export const appRouter = router({
       .query(({ input }) => {
         return getRecommendedLLMsForAgent(input.agentType);
       }),
+
+    // Get pricing comparison for all providers
+    getPricingComparison: protectedProcedure.query(() => {
+      return getPricingComparison();
+    }),
+
+    // Estimate cost for a generation
+    estimateCost: protectedProcedure
+      .input(z.object({
+        providerId: z.string(),
+        inputTokens: z.number(),
+        outputTokens: z.number()
+      }))
+      .query(({ input }) => {
+        return estimateCost(input.providerId as LLMProviderId, input.inputTokens, input.outputTokens);
+      }),
+
+    // Get built-in (Manus) LLMs
+    getBuiltInLLMs: protectedProcedure.query(() => {
+      return getBuiltInLLMs();
+    }),
+
+    // Get LLM presets
+    getLLMPresets: protectedProcedure.query(() => {
+      return LLM_PRESETS;
+    }),
 
     // Start a new council session
     startSession: protectedProcedure
