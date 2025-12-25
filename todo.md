@@ -133,11 +133,40 @@
 - [x] Track generation outcomes for learning
 - [x] Tests for App DNA service (8 tests passing)
 
-## Phase 4: Capability Router (Future)
-- [ ] MiniMax integration for media
-- [ ] Task decomposition engine
-- [ ] Parallel execution for media generation
-- [ ] Asset assembly into projects
+## Phase 4: Multi-Provider AI Media Generation Hub
+
+### AI Provider Registry
+- [x] Design AI Provider Registry with specialty categories
+- [x] Create provider service with capabilities and tooltips
+- [x] Provider categories: Voice, Image, Video, Music, 3D
+
+### Provider Integrations
+- [x] MiniMax (voice synthesis, video generation, image creation, music)
+- [x] ElevenLabs (voice cloning, multilingual TTS, sound effects)
+- [x] Stability AI (Stable Diffusion, image-to-image, upscaling)
+- [x] Suno (AI music composition, lyrics generation)
+- [x] Runway (video generation, motion brush, inpainting)
+- [x] OpenAI (DALL-E 3, TTS, Whisper transcription)
+- [x] Replicate (open-source models, custom deployments)
+- [x] Pika Labs (video generation, animation)
+
+### Media Generation UI
+- [x] Build Media Generation page with provider cards
+- [x] Add hover tooltips showing provider specialties
+- [x] Provider comparison view by capability
+- [ ] Generation history with previews
+- [ ] Download and export options
+
+### Generation Workflows
+- [x] Voice generation workflow (TTS, cloning)
+- [x] Image generation workflow (text-to-image, editing)
+- [x] Video generation workflow (text-to-video, image-to-video)
+- [x] Music generation workflow (composition, stems)
+- [ ] Multi-modal pipeline (combine outputs)
+
+### Testing
+- [x] Write tests for AI provider registry (40 tests)
+- [x] Write tests for generation workflows
 
 ## Phase 5: Version Manager (Future)
 - [ ] Semantic versioning for generations

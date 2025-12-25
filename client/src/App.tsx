@@ -14,6 +14,7 @@ import Rules from "./pages/Rules";
 import Council from "./pages/Council";
 import AppDna from "./pages/AppDna";
 import DnaBank from "./pages/DnaBank";
+import MediaGeneration from "./pages/MediaGeneration";
 
 function Router() {
   return (
@@ -28,6 +29,7 @@ function Router() {
       <Route path="/council/:projectId?" component={Council} />
       <Route path="/app-dna" component={AppDna} />
       <Route path="/dna-bank" component={DnaBank} />
+      <Route path="/media" component={MediaGeneration} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

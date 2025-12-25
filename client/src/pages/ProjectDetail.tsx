@@ -18,7 +18,9 @@ import {
   XCircle,
   Clock,
   FileCode,
-  AlertTriangle
+  AlertTriangle,
+  Dna,
+  ExternalLink
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -39,6 +41,11 @@ export default function ProjectDetail() {
   );
 
   const { data: generations } = trpc.generation.list.useQuery(
+    { projectId },
+    { enabled: !!user && projectId > 0 }
+  );
+
+  const { data: installedDna } = trpc.dnaBank.getProjectDna.useQuery(
     { projectId },
     { enabled: !!user && projectId > 0 }
   );
@@ -238,6 +245,43 @@ export default function ProjectDetail() {
                     <p className="text-2xl font-bold text-chart-3">{otherRules.length}</p>
                   </div>
                 </div>
+              </div>
+
+              {/* Installed DNA */}
+              <div className="glass-card p-6">
+                <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                  <Dna className="w-5 h-5 text-primary" />
+                  Installed DNA Templates
+                </h2>
+                {installedDna && installedDna.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {installedDna.map((dna) => (
+                      <div key={dna.id} className="p-4 rounded-lg bg-primary/5 border border-primary/20 flex items-start gap-3">
+                        <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center text-xl">
+                          {dna.icon}
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium">{dna.name}</span>
+                            <span className="text-xs px-2 py-0.5 rounded-full bg-primary/20 text-primary">#{dna.rank}</span>
+                          </div>
+                          <p className="text-sm text-muted-foreground mt-1">{dna.category}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <Dna className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+                    <p className="text-muted-foreground mb-4">No DNA templates installed yet</p>
+                    <Link href="/dna-bank">
+                      <Button variant="outline">
+                        <ExternalLink className="w-4 h-4 mr-2" />
+                        Browse DNA Bank
+                      </Button>
+                    </Link>
+                  </div>
+                )}
               </div>
             </TabsContent>
 

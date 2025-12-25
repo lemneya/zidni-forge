@@ -12,9 +12,11 @@ import { LLM_PROVIDERS, getAvailableLLMs, getRecommendedLLMsForAgent, validateAg
 import { createAppDNAService } from "./services/appDnaService";
 import { githubImporter } from "./services/githubImporter";
 import { createDNABankService, PERFECT_10_DNA } from "./services/dnaBankService";
+import { aiProvidersRouter } from "./api/routers/ai-providers";
 
 export const appRouter = router({
   system: systemRouter,
+  aiProviders: aiProvidersRouter,
   
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),

@@ -16,7 +16,8 @@ import {
   Clock,
   Users,
   Dna,
-  Database
+  Database,
+  Wand2
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -103,6 +104,12 @@ export default function Dashboard() {
             <div className="nav-item">
               <Database className="w-5 h-5" />
               <span>DNA Bank</span>
+            </div>
+          </Link>
+          <Link href="/media">
+            <div className="nav-item">
+              <Wand2 className="w-5 h-5" />
+              <span>Media Generation</span>
             </div>
           </Link>
         </nav>

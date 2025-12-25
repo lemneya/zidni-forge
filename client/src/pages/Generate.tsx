@@ -23,7 +23,8 @@ import {
   Loader2,
   Shield,
   Lightbulb,
-  ArrowRight
+  ArrowRight,
+  Wand2
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -203,6 +204,12 @@ export default function Generate() {
             <div className="nav-item active">
               <Sparkles className="w-5 h-5" />
               <span>Generate</span>
+            </div>
+          </Link>
+          <Link href="/media">
+            <div className="nav-item">
+              <Wand2 className="w-5 h-5" />
+              <span>Media Generation</span>
             </div>
           </Link>
         </nav>
