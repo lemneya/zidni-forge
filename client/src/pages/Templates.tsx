@@ -31,7 +31,10 @@ import {
   TrendingUp,
   Layers,
   ChevronRight,
+  FolderPlus,
+  Rocket,
 } from "lucide-react";
+import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 
 // Category icons
@@ -54,6 +57,9 @@ export default function Templates() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
+  const [showScaffoldDialog, setShowScaffoldDialog] = useState(false);
+  const [projectName, setProjectName] = useState("");
+  const [projectDescription, setProjectDescription] = useState("");
 
   // Fetch data
   const { data: templates, isLoading } = trpc.templates.getAll.useQuery();
@@ -69,6 +75,23 @@ export default function Templates() {
   const cloneMutation = trpc.templates.clone.useMutation({
     onSuccess: (data) => {
       toast.success(`Template cloned! ${data.files.length} files ready.`);
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
+
+  // Scaffold mutation
+  const scaffoldMutation = trpc.scaffolding.create.useMutation({
+    onSuccess: (result) => {
+      if (result.success) {
+        toast.success(`Project "${projectName}" created! ${result.filesCreated} files generated.`);
+        setShowScaffoldDialog(false);
+        setProjectName("");
+        setProjectDescription("");
+      } else {
+        toast.error(`Failed to create project: ${result.errors.join(", ")}`);
+      }
     },
     onError: (error) => {
       toast.error(error.message);
@@ -142,14 +165,27 @@ export default function Templates() {
             {popularTemplates.map((template) => (
               <Card
                 key={template.id}
-                className="bg-gradient-to-br from-zinc-900 to-zinc-800 border-zinc-700 hover:border-orange-500/50 transition-colors cursor-pointer"
+                className="bg-gradient-to-br from-zinc-900 to-zinc-800 border-zinc-700 hover:border-orange-500/50 transition-colors cursor-pointer overflow-hidden"
                 onClick={() => setSelectedTemplate(template.id)}
               >
-                <CardHeader className="pb-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-4xl">{template.thumbnail}</span>
-                    <Badge className="bg-orange-600">🔥 Popular</Badge>
+                {template.screenshot && (
+                  <div className="relative h-32 overflow-hidden">
+                    <img
+                      src={template.screenshot}
+                      alt={template.name}
+                      className="w-full h-full object-cover object-top"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 to-transparent" />
+                    <Badge className="absolute top-2 right-2 bg-orange-600">🔥 Popular</Badge>
                   </div>
+                )}
+                <CardHeader className="pb-2">
+                  {!template.screenshot && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-4xl">{template.thumbnail}</span>
+                      <Badge className="bg-orange-600">🔥 Popular</Badge>
+                    </div>
+                  )}
                   <CardTitle className="text-lg">{template.name}</CardTitle>
                   <CardDescription className="line-clamp-2">
                     {template.description}
@@ -200,25 +236,50 @@ export default function Templates() {
         {displayedTemplates?.map((template) => (
           <Card
             key={template.id}
-            className={`bg-zinc-900/50 border-zinc-700 hover:border-cyan-500/50 transition-all cursor-pointer ${
+            className={`bg-zinc-900/50 border-zinc-700 hover:border-cyan-500/50 transition-all cursor-pointer overflow-hidden ${
               selectedTemplate === template.id ? "ring-2 ring-cyan-500" : ""
             }`}
             onClick={() => setSelectedTemplate(template.id)}
           >
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <span className="text-5xl">{template.thumbnail}</span>
-                <div className="flex flex-col items-end gap-1">
+            {/* Screenshot Preview */}
+            {template.screenshot && (
+              <div className="relative h-40 overflow-hidden group">
+                <img
+                  src={template.screenshot}
+                  alt={template.name}
+                  className="w-full h-full object-cover object-top transition-transform group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 via-zinc-900/50 to-transparent" />
+                <div className="absolute top-2 right-2 flex flex-col gap-1">
                   <Badge className={difficultyColors[template.difficulty]}>
                     {template.difficulty}
                   </Badge>
-                  <Badge variant="outline" className="text-zinc-400">
+                  <Badge variant="outline" className="bg-zinc-900/80 text-zinc-300">
                     {categoryIcons[template.category]}
                     <span className="ml-1 capitalize">{template.category}</span>
                   </Badge>
                 </div>
+                <div className="absolute bottom-2 left-2">
+                  <span className="text-3xl">{template.thumbnail}</span>
+                </div>
               </div>
-              <CardTitle className="text-xl mt-2">{template.name}</CardTitle>
+            )}
+            <CardHeader className={template.screenshot ? "pt-3" : ""}>
+              {!template.screenshot && (
+                <div className="flex items-center justify-between">
+                  <span className="text-5xl">{template.thumbnail}</span>
+                  <div className="flex flex-col items-end gap-1">
+                    <Badge className={difficultyColors[template.difficulty]}>
+                      {template.difficulty}
+                    </Badge>
+                    <Badge variant="outline" className="text-zinc-400">
+                      {categoryIcons[template.category]}
+                      <span className="ml-1 capitalize">{template.category}</span>
+                    </Badge>
+                  </div>
+                </div>
+              )}
+              <CardTitle className={template.screenshot ? "text-xl" : "text-xl mt-2"}>{template.name}</CardTitle>
               <CardDescription className="line-clamp-2">
                 {template.description}
               </CardDescription>
@@ -417,13 +478,23 @@ export default function Templates() {
                     ) : (
                       <>
                         <Copy className="mr-2 h-4 w-4" />
-                        Clone Template
+                        Clone Files
                       </>
                     )}
                   </Button>
-                  <Button variant="outline" className="border-zinc-600">
-                    <Eye className="mr-2 h-4 w-4" />
-                    Preview
+                  <Button
+                    onClick={() => {
+                      if (!user) {
+                        toast.error("Please login to create projects");
+                        return;
+                      }
+                      setProjectName(templateDetails.name.replace(/\s+/g, "-").toLowerCase());
+                      setShowScaffoldDialog(true);
+                    }}
+                    className="flex-1 bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700"
+                  >
+                    <Rocket className="mr-2 h-4 w-4" />
+                    Create Project
                   </Button>
                 </div>
               </div>
@@ -442,6 +513,106 @@ export default function Templates() {
           </p>
         </div>
       )}
+
+      {/* Scaffold Project Dialog */}
+      <Dialog open={showScaffoldDialog} onOpenChange={setShowScaffoldDialog}>
+        <DialogContent className="bg-zinc-900 border-zinc-700">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FolderPlus className="h-5 w-5 text-emerald-400" />
+              Create New Project
+            </DialogTitle>
+            <DialogDescription>
+              Scaffold a new project from the {templateDetails?.name} template
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 mt-4">
+            <div className="space-y-2">
+              <Label htmlFor="projectName">Project Name</Label>
+              <Input
+                id="projectName"
+                value={projectName}
+                onChange={(e) => setProjectName(e.target.value)}
+                placeholder="my-awesome-app"
+                className="bg-zinc-800 border-zinc-700"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="projectDescription">Description (optional)</Label>
+              <Input
+                id="projectDescription"
+                value={projectDescription}
+                onChange={(e) => setProjectDescription(e.target.value)}
+                placeholder="A brief description of your project"
+                className="bg-zinc-800 border-zinc-700"
+              />
+            </div>
+
+            <div className="bg-zinc-800/50 rounded-lg p-4 space-y-2">
+              <h4 className="text-sm font-medium text-zinc-300">What you'll get:</h4>
+              <ul className="text-sm text-zinc-400 space-y-1">
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-green-400" />
+                  Full project structure with {templateDetails?.files.length || 0} files
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-green-400" />
+                  Pre-configured dependencies and scripts
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-green-400" />
+                  README with setup instructions
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-green-400" />
+                  Zidni Forge configuration file
+                </li>
+              </ul>
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <Button
+                variant="outline"
+                onClick={() => setShowScaffoldDialog(false)}
+                className="flex-1 border-zinc-600"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  if (!projectName.trim()) {
+                    toast.error("Please enter a project name");
+                    return;
+                  }
+                  if (templateDetails) {
+                    scaffoldMutation.mutate({
+                      templateId: templateDetails.id,
+                      name: projectName,
+                      description: projectDescription || undefined,
+                    });
+                  }
+                }}
+                disabled={scaffoldMutation.isPending || !projectName.trim()}
+                className="flex-1 bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700"
+              >
+                {scaffoldMutation.isPending ? (
+                  <>
+                    <Sparkles className="mr-2 h-4 w-4 animate-spin" />
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <Rocket className="mr-2 h-4 w-4" />
+                    Create Project
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

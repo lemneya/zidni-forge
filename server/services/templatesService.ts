@@ -33,6 +33,7 @@ export interface ProjectTemplate {
   features: TemplateFeature[];
   files: TemplateFile[];
   thumbnail: string;
+  screenshot?: string; // URL to preview screenshot
   difficulty: "beginner" | "intermediate" | "advanced";
   estimatedTime: string;
   author: string;
@@ -54,6 +55,7 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
     name: "E-Commerce Storefront",
     description: "A modern e-commerce storefront with product catalog, cart, and checkout",
     longDescription: "Complete e-commerce solution with product listings, search, filtering, shopping cart, user authentication, and Stripe checkout integration. Built with React, TypeScript, and Tailwind CSS.",
+    screenshot: "/templates/ecommerce-preview.png",
     category: "fullstack",
     stack: ["React", "TypeScript", "Tailwind CSS", "Node.js", "Stripe"],
     features: [
@@ -235,6 +237,7 @@ export default function ProductCard({ id, name, price, image, description }: Pro
     name: "Admin Dashboard",
     description: "A comprehensive admin dashboard with analytics, user management, and data tables",
     longDescription: "Full-featured admin panel with charts, statistics, user management, data tables with sorting/filtering, and role-based access control. Perfect for managing any SaaS application.",
+    screenshot: "/templates/dashboard-preview.png",
     category: "fullstack",
     stack: ["React", "TypeScript", "Tailwind CSS", "Recharts", "TanStack Table"],
     features: [
@@ -389,6 +392,7 @@ export default function Dashboard() {
     name: "Real-Time Chat App",
     description: "A modern chat application with real-time messaging and AI integration",
     longDescription: "Full-featured chat application with real-time messaging, typing indicators, read receipts, file sharing, and AI chatbot integration. Built with WebSockets for instant communication.",
+    screenshot: "/templates/chat-preview.png",
     category: "fullstack",
     stack: ["React", "TypeScript", "WebSocket", "Node.js", "OpenAI"],
     features: [
@@ -498,6 +502,7 @@ export default function MessageBubble({
     name: "Blog & CMS",
     description: "A modern blog platform with content management and markdown support",
     longDescription: "Complete blogging platform with rich text editor, markdown support, categories, tags, comments, and SEO optimization. Perfect for personal blogs or content-driven websites.",
+    screenshot: "/templates/blog-preview.png",
     category: "fullstack",
     stack: ["React", "TypeScript", "MDX", "Tailwind CSS", "Node.js"],
     features: [
@@ -610,6 +615,7 @@ export default function PostCard({
     name: "SaaS Landing Page",
     description: "A high-converting landing page for SaaS products with animations",
     longDescription: "Beautiful, responsive landing page with hero section, features grid, pricing tables, testimonials, FAQ, and contact form. Includes smooth scroll animations and mobile optimization.",
+    screenshot: "/templates/landing-preview.png",
     category: "web",
     stack: ["React", "TypeScript", "Tailwind CSS", "Framer Motion"],
     features: [
@@ -807,6 +813,7 @@ export default function Pricing() {
     name: "Flutter App Shell",
     description: "A production-ready Flutter app template with authentication and navigation",
     longDescription: "Complete Flutter application shell with Firebase authentication, bottom navigation, state management with Riverpod, and clean architecture. Ready for both iOS and Android.",
+    screenshot: "/templates/flutter-preview.png",
     category: "mobile",
     stack: ["Flutter", "Dart", "Firebase", "Riverpod"],
     features: [

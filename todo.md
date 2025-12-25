@@ -348,3 +348,32 @@
 - [x] Search, filtering, and category tabs
 - [x] Popular templates section
 - [x] 163 tests passing
+
+
+## Template Screenshots & Enhancements (COMPLETED)
+- [x] Generate preview screenshots for E-commerce template
+- [x] Generate preview screenshots for Admin Dashboard template
+- [x] Generate preview screenshots for Chat App template
+- [x] Generate preview screenshots for Blog/CMS template
+- [x] Generate preview screenshots for Landing Page template
+- [x] Generate preview screenshots for Flutter App template
+- [x] Add screenshot URLs to template service
+- [x] Add screenshot display to template cards
+
+## Real MiniMax MCP Integration (COMPLETED)
+- [x] Wire text-to-speech to actual MiniMax MCP tool
+- [x] Wire text-to-image to actual MiniMax MCP tool
+- [x] Wire text-to-video to actual MiniMax MCP tool
+- [x] Wire music generation to actual MiniMax MCP tool
+- [x] Handle async video generation with polling
+- [x] Return real file URLs from generation
+
+## Project Scaffolding from Templates (COMPLETED)
+- [x] Create project scaffolding service (projectScaffoldingService.ts)
+- [x] Auto-create project when cloning template
+- [x] Populate project with template files
+- [x] Add DNA template injection during scaffolding
+- [x] Generate README and .zidniforge config files
+- [x] Add "Create Project" button to template detail dialog
+- [x] Scaffold dialog with project name/description
+- [x] 163 tests passing

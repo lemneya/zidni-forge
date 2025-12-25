@@ -98,6 +98,14 @@ import {
   cloneTemplate,
   getTemplateStats
 } from "./services/templatesService";
+import {
+  scaffoldProject,
+  listProjects,
+  getProject,
+  deleteProject,
+  getProjectFiles,
+  getScaffoldingStats
+} from "./services/projectScaffoldingService";
 
 export const appRouter = router({
   system: systemRouter,
@@ -1876,6 +1884,71 @@ export const appRouter = router({
     // Get stats
     getStats: publicProcedure.query(() => {
       return getTemplateStats();
+    }),
+  }),
+
+  // ============================================
+  // PROJECT SCAFFOLDING
+  // ============================================
+  scaffolding: router({
+    // Scaffold a new project from template
+    create: protectedProcedure
+      .input(z.object({
+        templateId: z.string(),
+        name: z.string(),
+        description: z.string().optional(),
+        author: z.string().optional(),
+        license: z.string().optional(),
+        dnaTemplates: z.array(z.string()).optional(),
+        customizations: z.record(z.string(), z.string()).optional()
+      }))
+      .mutation(async ({ input }) => {
+        return scaffoldProject(input.templateId, {
+          name: input.name,
+          description: input.description,
+          author: input.author,
+          license: input.license,
+          customizations: input.customizations
+        }, input.dnaTemplates || []);
+      }),
+
+    // List all scaffolded projects
+    list: protectedProcedure.query(() => {
+      return listProjects();
+    }),
+
+    // Get project by ID
+    get: protectedProcedure
+      .input(z.object({ projectId: z.string() }))
+      .query(({ input }) => {
+        return getProject(input.projectId);
+      }),
+
+    // Delete a project
+    delete: protectedProcedure
+      .input(z.object({ projectId: z.string() }))
+      .mutation(async ({ input }) => {
+        const success = await deleteProject(input.projectId);
+        if (!success) {
+          throw new Error("Failed to delete project");
+        }
+        return { success: true };
+      }),
+
+    // Get project files
+    getFiles: protectedProcedure
+      .input(z.object({ projectId: z.string() }))
+      .query(({ input }) => {
+        const files = getProjectFiles(input.projectId);
+        if (!files) {
+          throw new Error("Project not found");
+        }
+        return files;
+      }),
+
+    // Get scaffolding statistics
+    getStats: protectedProcedure.query(() => {
+      return getScaffoldingStats();
     }),
   }),
 });
