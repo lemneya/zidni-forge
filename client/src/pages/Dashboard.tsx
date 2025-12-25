@@ -15,7 +15,8 @@ import {
   CheckCircle2,
   Clock,
   Users,
-  Dna
+  Dna,
+  Database
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -96,6 +97,12 @@ export default function Dashboard() {
             <div className="nav-item">
               <Dna className="w-5 h-5" />
               <span>App DNA</span>
+            </div>
+          </Link>
+          <Link href="/dna-bank">
+            <div className="nav-item">
+              <Database className="w-5 h-5" />
+              <span>DNA Bank</span>
             </div>
           </Link>
         </nav>

@@ -13,6 +13,7 @@ import Generate from "./pages/Generate";
 import Rules from "./pages/Rules";
 import Council from "./pages/Council";
 import AppDna from "./pages/AppDna";
+import DnaBank from "./pages/DnaBank";
 
 function Router() {
   return (
@@ -26,6 +27,7 @@ function Router() {
       <Route path="/rules/:projectId" component={Rules} />
       <Route path="/council/:projectId?" component={Council} />
       <Route path="/app-dna" component={AppDna} />
+      <Route path="/dna-bank" component={DnaBank} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

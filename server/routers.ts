@@ -11,6 +11,7 @@ import { CouncilOfFive, AGENT_PERSONAS, runCouncilReview } from "./services/coun
 import { LLM_PROVIDERS, getAvailableLLMs, getRecommendedLLMsForAgent, validateAgentLLMConfig, type AgentLLMConfig, type LLMProviderId } from "./services/llmProviders";
 import { createAppDNAService } from "./services/appDnaService";
 import { githubImporter } from "./services/githubImporter";
+import { createDNABankService, PERFECT_10_DNA } from "./services/dnaBankService";
 
 export const appRouter = router({
   system: systemRouter,
@@ -856,6 +857,128 @@ export const appRouter = router({
       .query(async ({ input }) => {
         return db.getTemplateFilesByTemplate(input.templateId);
       }),
+  }),
+
+  // ============================================
+  // DNA BANK - Perfect 10 Templates
+  // ============================================
+  dnaBank: router({
+    // Initialize Perfect 10 templates
+    initialize: protectedProcedure.mutation(async ({ ctx }) => {
+      const service = createDNABankService(ctx.user.id);
+      await service.initializePerfect10();
+      return { success: true };
+    }),
+
+    // Get all DNA templates
+    getAll: protectedProcedure.query(async ({ ctx }) => {
+      const service = createDNABankService(ctx.user.id);
+      return service.getAllTemplates();
+    }),
+
+    // Get Perfect 10 templates
+    getPerfect10: protectedProcedure.query(async ({ ctx }) => {
+      const service = createDNABankService(ctx.user.id);
+      return service.getPerfect10();
+    }),
+
+    // Get template by slug
+    getBySlug: protectedProcedure
+      .input(z.object({ slug: z.string() }))
+      .query(async ({ ctx, input }) => {
+        const service = createDNABankService(ctx.user.id);
+        return service.getBySlug(input.slug);
+      }),
+
+    // Get templates by category
+    getByCategory: protectedProcedure
+      .input(z.object({ category: z.string() }))
+      .query(async ({ ctx, input }) => {
+        const service = createDNABankService(ctx.user.id);
+        return service.getByCategory(input.category);
+      }),
+
+    // Install DNA to project
+    install: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        dnaTemplateId: z.number(),
+        customizations: z.record(z.string(), z.any()).optional()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const project = await db.getProjectById(input.projectId, ctx.user.id);
+        if (!project) throw new Error("Project not found");
+
+        const service = createDNABankService(ctx.user.id);
+        return service.installToProject(
+          input.projectId,
+          input.dnaTemplateId,
+          input.customizations
+        );
+      }),
+
+    // Uninstall DNA from project
+    uninstall: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        dnaTemplateId: z.number()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const project = await db.getProjectById(input.projectId, ctx.user.id);
+        if (!project) throw new Error("Project not found");
+
+        const service = createDNABankService(ctx.user.id);
+        return service.uninstallFromProject(input.projectId, input.dnaTemplateId);
+      }),
+
+    // Get DNA installed on a project
+    getProjectDna: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .query(async ({ ctx, input }) => {
+        const project = await db.getProjectById(input.projectId, ctx.user.id);
+        if (!project) throw new Error("Project not found");
+
+        const service = createDNABankService(ctx.user.id);
+        return service.getProjectDna(input.projectId);
+      }),
+
+    // Check DNA compatibility
+    checkCompatibility: protectedProcedure
+      .input(z.object({
+        dnaTemplateId: z.number(),
+        existingDnaIds: z.array(z.number())
+      }))
+      .query(async ({ ctx, input }) => {
+        const service = createDNABankService(ctx.user.id);
+        return service.checkCompatibility(input.dnaTemplateId, input.existingDnaIds);
+      }),
+
+    // Get DNA files for generation
+    getDnaFiles: protectedProcedure
+      .input(z.object({ dnaTemplateId: z.number() }))
+      .query(async ({ ctx, input }) => {
+        const service = createDNABankService(ctx.user.id);
+        return service.getDnaFiles(input.dnaTemplateId);
+      }),
+
+    // Get static Perfect 10 definitions (for UI display before DB init)
+    getStaticPerfect10: publicProcedure.query(() => {
+      return PERFECT_10_DNA.map(dna => ({
+        name: dna.name,
+        slug: dna.slug,
+        description: dna.description,
+        longDescription: dna.longDescription,
+        category: dna.category,
+        framework: dna.framework,
+        rank: dna.rank,
+        icon: dna.icon,
+        color: dna.color,
+        sourceRepo: dna.sourceRepo,
+        dependencies: dna.dependencies,
+        variables: dna.variables,
+        compatibleWith: dna.compatibleWith
+      }));
+    }),
   }),
 });
 

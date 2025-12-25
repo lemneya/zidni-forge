@@ -486,3 +486,76 @@ export const templateFiles = mysqlTable("template_files", {
 
 export type TemplateFile = typeof templateFiles.$inferSelect;
 export type InsertTemplateFile = typeof templateFiles.$inferInsert;
+
+
+/**
+ * DNA Bank Templates - The Perfect 10 curated DNA templates
+ */
+export const dnaBankTemplates = mysqlTable("dna_bank_templates", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  slug: varchar("slug", { length: 128 }).notNull().unique(),
+  description: text("description").notNull(),
+  longDescription: text("longDescription"),
+  category: mysqlEnum("category", [
+    "identity",      // Auth, profile, identity
+    "foundation",    // RTL, localization, shell
+    "data",          // Firestore, CRUD, backend
+    "ai",            // AI plumbing, chatbot, agentic
+    "architecture",  // Code patterns, structure
+    "tooling"        // Code gen, guardrails
+  ]).notNull(),
+  framework: mysqlEnum("framework", ["flutter", "react", "universal"]).default("flutter").notNull(),
+  version: varchar("version", { length: 32 }).default("1.0.0").notNull(),
+  isPerfect10: boolean("isPerfect10").default(false).notNull(),  // Part of the Perfect 10
+  rank: int("rank"),  // Position in Perfect 10 (1-10)
+  icon: varchar("icon", { length: 64 }),  // Emoji or icon name
+  color: varchar("color", { length: 32 }),  // Theme color
+  sourceRepo: varchar("sourceRepo", { length: 255 }),  // GitHub source
+  sourceUrl: varchar("sourceUrl", { length: 512 }),
+  dependencies: json("dependencies"),  // Required packages
+  files: json("files").notNull(),  // Template files
+  variables: json("variables"),  // Customizable variables
+  compatibleWith: json("compatibleWith"),  // Other DNA IDs this works with
+  incompatibleWith: json("incompatibleWith"),  // DNA IDs that conflict
+  installCount: int("installCount").default(0).notNull(),
+  rating: int("rating").default(100).notNull(),  // 0-100
+  isActive: boolean("isActive").default(true).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type DnaBankTemplate = typeof dnaBankTemplates.$inferSelect;
+export type InsertDnaBankTemplate = typeof dnaBankTemplates.$inferInsert;
+
+/**
+ * Project DNA - Which DNA templates are applied to each project
+ */
+export const projectDna = mysqlTable("project_dna", {
+  id: int("id").autoincrement().primaryKey(),
+  projectId: int("projectId").notNull(),
+  dnaTemplateId: int("dnaTemplateId").notNull(),
+  appliedAt: timestamp("appliedAt").defaultNow().notNull(),
+  customizations: json("customizations"),  // User customizations to the DNA
+  isActive: boolean("isActive").default(true).notNull(),
+});
+
+export type ProjectDna = typeof projectDna.$inferSelect;
+export type InsertProjectDna = typeof projectDna.$inferInsert;
+
+/**
+ * DNA Installation History - Track DNA installations
+ */
+export const dnaInstallHistory = mysqlTable("dna_install_history", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  projectId: int("projectId").notNull(),
+  dnaTemplateId: int("dnaTemplateId").notNull(),
+  action: mysqlEnum("action", ["installed", "uninstalled", "updated"]).notNull(),
+  previousVersion: varchar("previousVersion", { length: 32 }),
+  newVersion: varchar("newVersion", { length: 32 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type DnaInstallHistory = typeof dnaInstallHistory.$inferSelect;
+export type InsertDnaInstallHistory = typeof dnaInstallHistory.$inferInsert;
