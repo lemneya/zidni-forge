@@ -27,6 +27,7 @@ import Leaderboard from "./pages/Leaderboard";
 import MultiAgent from "./pages/MultiAgent";
 import VoiceCloning from "./pages/VoiceCloning";
 import Compare from "./pages/Compare";
+import DialectLab from "./pages/DialectLab";
 
 function Router() {
   return (
@@ -54,6 +55,8 @@ function Router() {
       <Route path="/multi-agent" component={MultiAgent} />
       <Route path="/voice-cloning" component={VoiceCloning} />
       <Route path="/compare" component={Compare} />
+      <Route path="/dialect-lab" component={DialectLab} />
+      <Route path="/dialect-lab/:projectId" component={DialectLab} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

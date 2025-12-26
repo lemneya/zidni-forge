@@ -29,7 +29,8 @@ import {
   Trophy,
   UsersRound,
   Mic,
-  Scale
+  Scale,
+  Globe2
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -188,6 +189,12 @@ export default function Dashboard() {
             <div className="nav-item">
               <Scale className="w-5 h-5" />
               <span>Compare Tools</span>
+            </div>
+          </Link>
+          <Link href="/dialect-lab">
+            <div className="nav-item">
+              <Globe2 className="w-5 h-5" />
+              <span>Dialect Lab</span>
             </div>
           </Link>
         </nav>

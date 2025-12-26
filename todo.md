@@ -661,3 +661,66 @@
 - [x] Price calculation tests
 - [x] Feature comparison tests
 - [x] Competitive advantage verification
+
+
+## Dialect Lab - Arabic Dialect Fine-Tuning System (COMPLETED)
+
+### Infrastructure
+- [x] Create dialectLabService.ts with core types and interfaces
+- [x] Define dialect project model (22 Arabic dialects)
+- [x] Create Hassania-specific configuration with linguistic markers
+- [x] Build dialect classifier with linguistic markers
+- [x] Support all dialect groups (Maghrebi, Egyptian, Levantine, Gulf, Iraqi, Yemeni, Sudanese)
+
+### Specialized Agents
+- [x] Create Al-Jami' (الجامع) - Data Collector Agent
+- [x] Create Al-Muwallid (المولّد) - Synthetic Generator Agent  
+- [x] Create Al-Musahhih (المصحّح) - Quality Validator Agent
+- [x] Agent status tracking (idle, working, paused, error)
+- [x] Agent statistics (tasks completed, items processed, success rate)
+- [x] Agent workflow coordination
+
+### Data Collection Pipeline
+- [x] Build scraper configuration system (10 sources)
+- [x] Create text extraction and cleaning
+- [x] Implement dialect classification with confidence scores
+- [x] Track collection progress per source
+- [x] Support Twitter, YouTube, news comments, radio transcripts, poetry, manual entry
+
+### Synthetic Generation Pipeline
+- [x] Create variation generator using strong LLM
+- [x] Build instruction-response pair generator
+- [x] Implement dialect marker preservation
+- [x] Track generation statistics
+- [x] Support 6 generation types (paraphrase, context expansion, Q&A, register shift, sentiment, topic transfer)
+
+### Validation System
+- [x] Create native speaker validation UI
+- [x] Build accept/reject/edit workflow
+- [x] Store corrections as gold data
+- [x] Learn from correction patterns
+- [x] Validation flags (low confidence, possible MSA, code switching)
+- [x] Validation session tracking
+
+### Fine-Tuning Integration
+- [x] Create JSONL dataset builder (OpenAI format)
+- [x] Training job management (queued, preparing, training, validating, complete)
+- [x] Build model versioning system
+- [x] Track training job progress
+- [x] Cost estimation
+
+### UI Pages
+- [x] Create /dialect-lab main hub with 4 tabs (Overview, Dialects, Agents, Projects)
+- [x] Hassania highlight section with linguistic markers
+- [x] 22 dialect cards with data availability badges
+- [x] Agent workflow visualization
+- [x] Project creation dialog
+- [x] Add navigation link to Dashboard
+
+### Testing
+- [x] All 312 tests passing
+- [x] 47 Dialect Lab specific tests
+- [x] Dialect classification tests
+- [x] Agent operation tests
+- [x] Hassania linguistic marker tests
+- [x] Integration workflow tests
