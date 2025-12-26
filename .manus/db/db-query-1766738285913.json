@@ -1,0 +1,17 @@
+{
+  "query": "SELECT id, openId, name, email, role FROM users LIMIT 10;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2PnZkskDbUWYSUR.59c15d09dccb --database AAMxkyQeBBAbzVRPZ7ubE3 --execute SELECT id, openId, name, email, role FROM users LIMIT 10;",
+  "rows": [
+    {
+      "id": "1",
+      "openId": "k8L4iBRTLaLkMRGyvthzB7",
+      "name": "Mohiyidine Cheikh",
+      "email": "mohiyidinecheikh@gmail.com",
+      "role": "admin"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\topenId\tname\temail\trole\n1\tk8L4iBRTLaLkMRGyvthzB7\tMohiyidine Cheikh\tmohiyidinecheikh@gmail.com\tadmin\n",
+  "stderr": "",
+  "execution_time_ms": 250
+}

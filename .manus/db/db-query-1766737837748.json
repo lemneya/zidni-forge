@@ -1,0 +1,20 @@
+{
+  "query": "SELECT * FROM projects LIMIT 1;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2PnZkskDbUWYSUR.59c15d09dccb --database AAMxkyQeBBAbzVRPZ7ubE3 --execute SELECT * FROM projects LIMIT 1;",
+  "rows": [
+    {
+      "id": "1",
+      "userId": "1",
+      "name": "Zidni Mobile App",
+      "description": "A Flutter mobile app for testing the Council of Five",
+      "stack": "flutter",
+      "status": "active",
+      "createdAt": "2025-12-25 16:37:40",
+      "updatedAt": "2025-12-25 16:37:40"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tuserId\tname\tdescription\tstack\tstatus\tcreatedAt\tupdatedAt\n1\t1\tZidni Mobile App\tA Flutter mobile app for testing the Council of Five\tflutter\tactive\t2025-12-25 16:37:40\t2025-12-25 16:37:40\n",
+  "stderr": "",
+  "execution_time_ms": 56
+}

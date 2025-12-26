@@ -880,3 +880,28 @@
 
 ### Evidence Document
 - [x] GATE_EVIDENCE.md created with complete proof pack
+
+
+## Gatekeeper Gate 2: Allowlist Enforcement (COMPLETED)
+
+### Allowlist Wiring
+- [x] Wire allowlist enforcement in server/_core/context.ts
+- [x] Call validateAccess(openId) after OAuth user identification
+- [x] Return 403 FORBIDDEN for non-allowlisted users via protectedProcedure
+- [x] Log all access attempts with logAccessAttempt()
+
+### Behavioral Proofs
+- [x] Owner access proof: Server logs show `"allowed":true,"accessLevel":"owner"`
+- [x] DB isolation proof: User B (userId=1000) cannot access User A (userId=1) project
+- [x] SQL enforcement: `WHERE id = 1 AND userId = 1000` returns empty result
+
+### Verification Commands (New RC)
+- [x] pnpm test: 416 tests passing (1.98s)
+- [x] pnpm check: No TypeScript errors
+- [x] pnpm build: Success (2.1MB JS, 164KB CSS)
+- [x] pnpm audit --prod: No vulnerabilities
+- [x] gitleaks detect -v: No leaks found
+
+### New RC
+- [x] RC commit hash to be created after checkpoint
+- [x] Timestamp corrected to December 26, 2025

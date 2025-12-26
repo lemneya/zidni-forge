@@ -1,0 +1,16 @@
+{
+  "query": "SELECT id, userId, name, status FROM projects;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2PnZkskDbUWYSUR.59c15d09dccb --database AAMxkyQeBBAbzVRPZ7ubE3 --execute SELECT id, userId, name, status FROM projects;",
+  "rows": [
+    {
+      "id": "1",
+      "userId": "1",
+      "name": "Zidni Mobile App",
+      "status": "active"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tuserId\tname\tstatus\n1\t1\tZidni Mobile App\tactive\n",
+  "stderr": "",
+  "execution_time_ms": 55
+}

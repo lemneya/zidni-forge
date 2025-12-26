@@ -1,11 +1,14 @@
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
 import type { User } from "../../drizzle/schema";
 import { sdk } from "./sdk";
+import { validateAccess, logAccessAttempt } from "./allowlist";
 
 export type TrpcContext = {
   req: CreateExpressContextOptions["req"];
   res: CreateExpressContextOptions["res"];
   user: User | null;
+  accessDenied?: boolean;
+  accessDeniedReason?: string;
 };
 
 export async function createContext(
@@ -18,6 +21,26 @@ export async function createContext(
   } catch (error) {
     // Authentication is optional for public procedures.
     user = null;
+  }
+
+  // Allowlist enforcement: If user is authenticated, verify they are on the allowlist
+  if (user && user.openId) {
+    const accessCheck = validateAccess(user.openId);
+    
+    // Log the access attempt
+    logAccessAttempt(user.openId, accessCheck.allowed, opts.req.path);
+    
+    if (!accessCheck.allowed) {
+      // User authenticated via OAuth but NOT on allowlist
+      // Return context with accessDenied flag - protectedProcedure will handle 403
+      return {
+        req: opts.req,
+        res: opts.res,
+        user: null, // Clear user so protectedProcedure denies access
+        accessDenied: true,
+        accessDeniedReason: accessCheck.reason,
+      };
+    }
   }
 
   return {
