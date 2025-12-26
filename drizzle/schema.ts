@@ -1109,3 +1109,67 @@ export const agentThoughts = mysqlTable("agent_thoughts", {
 
 export type AgentThought = typeof agentThoughts.$inferSelect;
 export type InsertAgentThought = typeof agentThoughts.$inferInsert;
+
+
+/**
+ * Audit Logs - Complete audit trail for forensic recovery
+ * Gate 3: Every critical action is traceable
+ */
+export const auditLogs = mysqlTable("audit_logs", {
+  id: int("id").autoincrement().primaryKey(),
+  
+  // Timestamp (server time)
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
+  
+  // User identification (nullable for unauthenticated)
+  userId: int("userId"),
+  openIdMasked: varchar("openIdMasked", { length: 16 }),  // First 6-8 chars + "..."
+  role: mysqlEnum("auditRole", ["owner", "admin", "staff", "readonly", "none"]).default("none").notNull(),
+  
+  // Action classification
+  action: mysqlEnum("auditAction", [
+    "AUTH_LOGIN",
+    "AUTH_DENIED",
+    "AUTH_LOGOUT",
+    "PROJECT_CREATE",
+    "PROJECT_UPDATE",
+    "PROJECT_DELETE",
+    "PROJECT_GET",
+    "GENERATION_REQUEST",
+    "GENERATION_RESULT",
+    "GENERATION_FAILED",
+    "SETTINGS_UPDATE",
+    "ALLOWLIST_CHANGE",
+    "API_KEY_CHANGE"
+  ]).notNull(),
+  
+  // Resource tracking
+  resourceType: mysqlEnum("resourceType", [
+    "auth",
+    "project",
+    "generation",
+    "settings",
+    "allowlist",
+    "api_key",
+    "system"
+  ]).notNull(),
+  resourceId: varchar("resourceId", { length: 64 }),  // Can be int or string
+  
+  // Correlation ID for request tracing
+  requestId: varchar("requestId", { length: 64 }).notNull(),
+  
+  // Request metadata
+  ip: varchar("ip", { length: 45 }),  // IPv6 max length
+  userAgent: text("userAgent"),
+  
+  // Safe metadata (NEVER store secrets)
+  metaJson: json("metaJson"),  // Additional context, no secrets
+  
+  // Result
+  status: mysqlEnum("auditStatus", ["success", "fail"]).notNull(),
+  errorCode: varchar("errorCode", { length: 32 }),
+  errorMessage: text("errorMessage"),  // Redacted, no secrets
+});
+
+export type AuditLog = typeof auditLogs.$inferSelect;
+export type InsertAuditLog = typeof auditLogs.$inferInsert;

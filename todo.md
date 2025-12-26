@@ -905,3 +905,37 @@
 ### New RC
 - [x] RC commit hash to be created after checkpoint
 - [x] Timestamp corrected to December 26, 2025
+
+## Gate 3: Audit Trail & Forensic Recovery
+### A) Audit Log Data Model
+- [x] Create audit_logs table with all required fields
+- [x] Fields: id, timestamp, userId, openIdMasked, role, action, resourceType, resourceId, requestId, ip, userAgent, metaJson, status, errorCode, errorMessage
+- [x] Never store secrets, raw tokens, or API keys
+- [x] Store only masked openId, not full openId
+### B) Correlation ID (requestId)
+- [x] Implement middleware that generates requestId per request
+- [x] Honor x-request-id header if present
+- [x] Inject requestId into server logs
+- [x] Inject requestId into ctx for tRPC procedures
+- [x] Inject requestId into every audit log entry
+### C) Audit Coverage (minimum events)
+- [x] Auth: allowlist allowed (success)
+- [x] Auth: allowlist denied (403) with reason + endpoint
+- [x] Projects: create / update / delete
+- [x] Generations: generation request
+- [x] Generations: generation completion (even if mocked)
+- [x] Generations: failures + error messages (redacted)
+- [x] Settings: any change to allowlist or keys (log "changed" but never value)
+### D) Export (admin-only)
+- [x] Add admin-only endpoint: GET /api/admin/audit/export
+- [x] Support days parameter (e.g., ?days=7)
+- [x] Support filters: userId, action, status, from, to
+- [x] Return JSON or CSV
+### E) Evidence for Gatekeeper
+- [x] SQL/Drizzle schema for audit_logs
+- [x] Raw log line showing requestId
+- [x] Audit log row: denied auth attempt (403)
+- [x] Audit log row: project create
+- [x] Audit log row: generation request
+- [x] Command outputs: pnpm test, pnpm check, pnpm build, pnpm audit --prod, gitleaks detect -v
+- [x] New RC hash + freeze statement

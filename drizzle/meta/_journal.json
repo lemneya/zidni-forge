@@ -71,6 +71,13 @@
       "when": 1766715789814,
       "tag": "0009_complex_slyde",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1766739235960,
+      "tag": "0010_neat_secret_warriors",
+      "breakpoints": true
     }
   ]
 }

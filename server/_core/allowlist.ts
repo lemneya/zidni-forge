@@ -13,6 +13,9 @@
  */
 
 import { ENV } from './env';
+import { logAuthSuccess, logAuthDenied, type AuditRole } from './auditLog';
+import { getRequestId } from './requestId';
+import type { Request } from 'express';
 
 /**
  * Access levels for staff members
@@ -178,15 +181,25 @@ export function checkAccess(openId: string): AccessCheckResult {
 
 /**
  * Log access attempt (for audit trail)
+ * Gate 3: Now writes to audit_logs database table
  */
-export function logAccessAttempt(openId: string, allowed: boolean, endpoint: string, reason?: string): void {
+export function logAccessAttempt(
+  openId: string,
+  allowed: boolean,
+  endpoint: string,
+  reason?: string,
+  req?: Request,
+  userId?: number
+): void {
   const timestamp = new Date().toISOString();
   const member = getStaffMember(openId);
+  const requestId = getRequestId();
   
-  // In production, this would write to a database or logging service
+  // Console log for immediate visibility
   const logEntry: Record<string, unknown> = {
     type: 'ACCESS_ATTEMPT',
     timestamp,
+    requestId,
     openId: openId ? `${openId.substring(0, 8)}...` : 'anonymous',
     allowed,
     endpoint,
@@ -200,4 +213,19 @@ export function logAccessAttempt(openId: string, allowed: boolean, endpoint: str
   }
   
   console.log(JSON.stringify(logEntry));
+  
+  // Gate 3: Write to audit_logs database (async, non-blocking)
+  const role: AuditRole = (member?.accessLevel as AuditRole) || 'none';
+  
+  if (allowed && req && userId) {
+    // Log successful auth
+    logAuthSuccess(userId, openId, role, req).catch(err => {
+      console.error('Failed to write auth success audit log:', err);
+    });
+  } else if (!allowed && req) {
+    // Log denied auth (403)
+    logAuthDenied(openId, reason || 'Unknown reason', req).catch(err => {
+      console.error('Failed to write auth denied audit log:', err);
+    });
+  }
 }

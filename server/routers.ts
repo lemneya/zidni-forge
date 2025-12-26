@@ -4,6 +4,19 @@ import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import * as db from "./db";
+import {
+  logProjectCreate,
+  logProjectUpdate,
+  logProjectDelete,
+  logGenerationRequest,
+  logGenerationResult,
+  logGenerationFailed,
+  logSettingsUpdate,
+  logApiKeyChange,
+  type AuditRole
+} from "./_core/auditLog";
+import { getAccessLevel, isOwner, hasAdminAccess } from "./_core/allowlist";
+import { exportAuditLogs, auditLogsToCSV, getAuditStats } from "./_core/auditExport";
 import { createGatekeeper, validateChanges, analyzePrompt } from "./services/constitutionalGatekeeper";
 import { createBlockAssembler, BLOCK_TEMPLATES } from "./services/blockAssembler";
 import { createGenerationPipeline, generateCode, getSolutionOptions } from "./services/generationPipeline";
@@ -194,6 +207,18 @@ export const appRouter = router({
           stack: input.stack,
           status: "active"
         });
+        
+        // Gate 3: Audit log project creation
+        const role = (getAccessLevel(ctx.user.openId) || 'none') as AuditRole;
+        logProjectCreate(
+          ctx.user.id,
+          ctx.user.openId,
+          role,
+          projectId,
+          input.name,
+          ctx.requestId
+        ).catch(err => console.error('Audit log error:', err));
+        
         return { id: projectId };
       }),
 
@@ -207,6 +232,18 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const { id, ...data } = input;
         await db.updateProject(id, ctx.user.id, data);
+        
+        // Gate 3: Audit log project update
+        const role = (getAccessLevel(ctx.user.openId) || 'none') as AuditRole;
+        logProjectUpdate(
+          ctx.user.id,
+          ctx.user.openId,
+          role,
+          id,
+          data,
+          ctx.requestId
+        ).catch(err => console.error('Audit log error:', err));
+        
         return { success: true };
       }),
 
@@ -214,6 +251,17 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ ctx, input }) => {
         await db.deleteProject(input.id, ctx.user.id);
+        
+        // Gate 3: Audit log project deletion
+        const role = (getAccessLevel(ctx.user.openId) || 'none') as AuditRole;
+        logProjectDelete(
+          ctx.user.id,
+          ctx.user.openId,
+          role,
+          input.id,
+          ctx.requestId
+        ).catch(err => console.error('Audit log error:', err));
+        
         return { success: true };
       }),
   }),
@@ -496,13 +544,59 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const project = await db.getProjectById(input.projectId, ctx.user.id);
         if (!project) throw new Error("Project not found");
+        
+        const role = (getAccessLevel(ctx.user.openId) || 'none') as AuditRole;
+        const startTime = Date.now();
+        
+        // Gate 3: Audit log generation request
+        // Note: We create a placeholder generationId since actual ID comes from generateCode
+        logGenerationRequest(
+          ctx.user.id,
+          ctx.user.openId,
+          role,
+          0, // Placeholder - actual ID created inside generateCode
+          input.projectId,
+          input.prompt.length,
+          ctx.requestId
+        ).catch(err => console.error('Audit log error:', err));
 
-        return generateCode({
-          projectId: input.projectId,
-          userId: ctx.user.id,
-          prompt: input.prompt,
-          options: input.options
-        });
+        try {
+          const result = await generateCode({
+            projectId: input.projectId,
+            userId: ctx.user.id,
+            prompt: input.prompt,
+            options: input.options
+          });
+          
+          // Gate 3: Audit log generation success
+          const duration = Date.now() - startTime;
+          const outputSize = JSON.stringify(result).length;
+          logGenerationResult(
+            ctx.user.id,
+            ctx.user.openId,
+            role,
+            result.generationId || 0,
+            outputSize,
+            duration,
+            ctx.requestId
+          ).catch(err => console.error('Audit log error:', err));
+          
+          return result;
+        } catch (error) {
+          // Gate 3: Audit log generation failure
+          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+          logGenerationFailed(
+            ctx.user.id,
+            ctx.user.openId,
+            role,
+            0,
+            'GENERATION_ERROR',
+            errorMessage,
+            ctx.requestId
+          ).catch(err => console.error('Audit log error:', err));
+          
+          throw error;
+        }
       }),
 
     validate: protectedProcedure
@@ -1218,6 +1312,17 @@ export const appRouter = router({
           lastValidatedAt: new Date()
         });
 
+        // Gate 3: Audit log API key addition (never log the key value)
+        const role = (getAccessLevel(ctx.user.openId) || 'none') as AuditRole;
+        logApiKeyChange(
+          ctx.user.id,
+          ctx.user.openId,
+          role,
+          input.provider,
+          'add',
+          ctx.requestId
+        ).catch(err => console.error('Audit log error:', err));
+        
         return {
           id: keyId,
           isValid: testResult.valid,
@@ -1261,6 +1366,18 @@ export const appRouter = router({
         }
 
         await db.updateUserApiKey(input.id, ctx.user.id, updates);
+        
+        // Gate 3: Audit log API key update (never log the key value)
+        const role = (getAccessLevel(ctx.user.openId) || 'none') as AuditRole;
+        logApiKeyChange(
+          ctx.user.id,
+          ctx.user.openId,
+          role,
+          existingKey.provider,
+          'update',
+          ctx.requestId
+        ).catch(err => console.error('Audit log error:', err));
+        
         return { success: true };
       }),
 
@@ -1268,7 +1385,24 @@ export const appRouter = router({
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ ctx, input }) => {
+        // Get key info before deletion for audit
+        const existingKey = await db.getUserApiKeyById(input.id, ctx.user.id);
+        
         await db.deleteUserApiKey(input.id, ctx.user.id);
+        
+        // Gate 3: Audit log API key deletion (never log the key value)
+        if (existingKey) {
+          const role = (getAccessLevel(ctx.user.openId) || 'none') as AuditRole;
+          logApiKeyChange(
+            ctx.user.id,
+            ctx.user.openId,
+            role,
+            existingKey.provider,
+            'delete',
+            ctx.requestId
+          ).catch(err => console.error('Audit log error:', err));
+        }
+        
         return { success: true };
       }),
 
@@ -2299,6 +2433,80 @@ export const appRouter = router({
     getReviewStats: protectedProcedure.query(async () => {
       return getReviewStatistics();
     }),
+  }),
+
+  // ============================================
+  // AUDIT LOGS - Admin-only audit trail export
+  // Gate 3: Forensic recovery and tracing
+  // ============================================
+  audit: router({
+    // Export audit logs (admin-only)
+    export: protectedProcedure
+      .input(z.object({
+        days: z.number().min(1).max(365).optional(),
+        userId: z.number().optional(),
+        action: z.string().optional(),
+        status: z.enum(["success", "fail"]).optional(),
+        from: z.string().datetime().optional(),
+        to: z.string().datetime().optional(),
+        format: z.enum(["json", "csv"]).default("json")
+      }))
+      .query(async ({ ctx, input }) => {
+        // Admin-only check
+        if (!isOwner(ctx.user.openId) && !hasAdminAccess(ctx.user.openId)) {
+          throw new Error("Admin access required for audit export");
+        }
+        
+        const result = await exportAuditLogs(ctx.user.openId, {
+          days: input.days,
+          userId: input.userId,
+          action: input.action,
+          status: input.status,
+          from: input.from ? new Date(input.from) : undefined,
+          to: input.to ? new Date(input.to) : undefined,
+        });
+        
+        if (!result.success) {
+          throw new Error(result.error || "Export failed");
+        }
+        
+        // Return CSV or JSON based on format
+        if (input.format === "csv") {
+          return {
+            format: "csv",
+            data: auditLogsToCSV(result.data),
+            count: result.count,
+            exportedAt: result.exportedAt,
+          };
+        }
+        
+        return {
+          format: "json",
+          data: result.data,
+          count: result.count,
+          exportedAt: result.exportedAt,
+        };
+      }),
+
+    // Get audit statistics (admin-only)
+    stats: protectedProcedure
+      .input(z.object({
+        days: z.number().min(1).max(365).default(7)
+      }))
+      .query(async ({ ctx, input }) => {
+        // Admin-only check
+        if (!isOwner(ctx.user.openId) && !hasAdminAccess(ctx.user.openId)) {
+          throw new Error("Admin access required for audit stats");
+        }
+        
+        const result = await getAuditStats(ctx.user.openId, input.days);
+        
+        if (!result.success) {
+          throw new Error(result.error || "Stats retrieval failed");
+        }
+        
+        return result.stats;
+      }),
   }),
 });
 
