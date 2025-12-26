@@ -30,6 +30,7 @@ import Compare from "./pages/Compare";
 import DialectLab from "./pages/DialectLab";
 import DataCollection from "./pages/DataCollection";
 import QualityPipeline from "./pages/QualityPipeline";
+import AuditViewer from "./pages/AuditViewer";
 
 function Router() {
   return (
@@ -62,6 +63,7 @@ function Router() {
       <Route path="/data-collection" component={DataCollection} />
       <Route path="/quality-pipeline" component={QualityPipeline} />
       <Route path="/data-collection/:projectId" component={DataCollection} />
+      <Route path="/audit" component={AuditViewer} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

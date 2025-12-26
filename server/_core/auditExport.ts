@@ -201,6 +201,259 @@ export function auditLogsToCSV(logs: AuditLog[]): string {
 /**
  * Get audit log statistics (admin-only)
  */
+/**
+ * Get audit logs with pagination for viewer (admin-only)
+ */
+export interface AuditViewerFilters {
+  action?: string;
+  status?: "success" | "fail";
+  userId?: number;
+  openIdMasked?: string;
+  requestId?: string;
+  from?: Date;
+  to?: Date;
+  page?: number;
+  limit?: number;
+}
+
+export interface AuditViewerResult {
+  success: boolean;
+  logs: AuditLog[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  error?: string;
+}
+
+export async function getAuditLogsForViewer(
+  requesterOpenId: string,
+  filters: AuditViewerFilters
+): Promise<AuditViewerResult> {
+  const accessCheck = validateAdminAccess(requesterOpenId);
+  if (!accessCheck.allowed) {
+    return {
+      success: false,
+      logs: [],
+      total: 0,
+      page: 1,
+      limit: 50,
+      totalPages: 0,
+      error: accessCheck.reason,
+    };
+  }
+
+  const db = await getDb();
+  if (!db) {
+    return {
+      success: false,
+      logs: [],
+      total: 0,
+      page: 1,
+      limit: 50,
+      totalPages: 0,
+      error: "Database not available",
+    };
+  }
+
+  try {
+    const page = filters.page || 1;
+    const limit = Math.min(filters.limit || 50, 100);
+    const offset = (page - 1) * limit;
+
+    // Build conditions
+    const conditions: ReturnType<typeof eq>[] = [];
+
+    if (filters.action) {
+      conditions.push(eq(auditLogs.action, filters.action as any));
+    }
+    if (filters.status) {
+      conditions.push(eq(auditLogs.status, filters.status));
+    }
+    if (filters.userId !== undefined) {
+      conditions.push(eq(auditLogs.userId, filters.userId));
+    }
+    if (filters.openIdMasked) {
+      conditions.push(eq(auditLogs.openIdMasked, filters.openIdMasked));
+    }
+    if (filters.requestId) {
+      conditions.push(eq(auditLogs.requestId, filters.requestId));
+    }
+    if (filters.from) {
+      conditions.push(gte(auditLogs.timestamp, filters.from));
+    }
+    if (filters.to) {
+      conditions.push(lte(auditLogs.timestamp, filters.to));
+    }
+
+    // Get total count
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    
+    const countResult = await db
+      .select({ count: sql<number>`COUNT(*)` })
+      .from(auditLogs)
+      .where(whereClause);
+    const total = Number(countResult[0]?.count || 0);
+
+    // Get paginated logs
+    const logs = whereClause
+      ? await db.select()
+          .from(auditLogs)
+          .where(whereClause)
+          .orderBy(desc(auditLogs.timestamp))
+          .limit(limit)
+          .offset(offset)
+      : await db.select()
+          .from(auditLogs)
+          .orderBy(desc(auditLogs.timestamp))
+          .limit(limit)
+          .offset(offset);
+
+    return {
+      success: true,
+      logs,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+  } catch (error) {
+    return {
+      success: false,
+      logs: [],
+      total: 0,
+      page: 1,
+      limit: 50,
+      totalPages: 0,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
+
+/**
+ * Get correlation chain by requestId (admin-only)
+ */
+export interface CorrelationChainResult {
+  success: boolean;
+  requestId: string;
+  chain: AuditLog[];
+  summary: {
+    totalEvents: number;
+    actions: string[];
+    startTime: string | null;
+    endTime: string | null;
+    userId: number | null;
+    openIdMasked: string | null;
+    hasFailures: boolean;
+  };
+  error?: string;
+}
+
+export async function getCorrelationChain(
+  requesterOpenId: string,
+  requestId: string
+): Promise<CorrelationChainResult> {
+  const accessCheck = validateAdminAccess(requesterOpenId);
+  if (!accessCheck.allowed) {
+    return {
+      success: false,
+      requestId,
+      chain: [],
+      summary: {
+        totalEvents: 0,
+        actions: [],
+        startTime: null,
+        endTime: null,
+        userId: null,
+        openIdMasked: null,
+        hasFailures: false,
+      },
+      error: accessCheck.reason,
+    };
+  }
+
+  const db = await getDb();
+  if (!db) {
+    return {
+      success: false,
+      requestId,
+      chain: [],
+      summary: {
+        totalEvents: 0,
+        actions: [],
+        startTime: null,
+        endTime: null,
+        userId: null,
+        openIdMasked: null,
+        hasFailures: false,
+      },
+      error: "Database not available",
+    };
+  }
+
+  try {
+    const logs = await db.select()
+      .from(auditLogs)
+      .where(eq(auditLogs.requestId, requestId))
+      .orderBy(auditLogs.timestamp);
+
+    const actions = Array.from(new Set(logs.map(l => l.action)));
+    const timestamps = logs.map(l => l.timestamp).filter(Boolean) as Date[];
+
+    return {
+      success: true,
+      requestId,
+      chain: logs,
+      summary: {
+        totalEvents: logs.length,
+        actions,
+        startTime: timestamps.length > 0 ? timestamps[0].toISOString() : null,
+        endTime: timestamps.length > 0 ? timestamps[timestamps.length - 1].toISOString() : null,
+        userId: logs[0]?.userId || null,
+        openIdMasked: logs[0]?.openIdMasked || null,
+        hasFailures: logs.some(l => l.status === "fail"),
+      },
+    };
+  } catch (error) {
+    return {
+      success: false,
+      requestId,
+      chain: [],
+      summary: {
+        totalEvents: 0,
+        actions: [],
+        startTime: null,
+        endTime: null,
+        userId: null,
+        openIdMasked: null,
+        hasFailures: false,
+      },
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
+
+/**
+ * Get distinct action types for filter dropdown
+ */
+export function getAuditActionTypes(): string[] {
+  return [
+    'AUTH_LOGIN',
+    'AUTH_DENIED',
+    'AUTH_LOGOUT',
+    'PROJECT_CREATE',
+    'PROJECT_UPDATE',
+    'PROJECT_DELETE',
+    'PROJECT_GET',
+    'GENERATION_REQUEST',
+    'GENERATION_RESULT',
+    'GENERATION_FAILED',
+    'SETTINGS_UPDATE',
+    'ALLOWLIST_CHANGE',
+    'API_KEY_CHANGE',
+  ];
+}
+
 export async function getAuditStats(
   requesterOpenId: string,
   days: number = 7

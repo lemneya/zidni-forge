@@ -23,7 +23,7 @@ import {
 } from "./_core/auditLog";
 import { getAccessLevel, isOwner, hasAdminAccess } from "./_core/allowlist";
 import { alertGenerationFailed, alertApiKeyChange, alertAllowlistChange } from "./_core/auditAlert";
-import { exportAuditLogs, auditLogsToCSV, getAuditStats } from "./_core/auditExport";
+import { exportAuditLogs, auditLogsToCSV, getAuditStats, getAuditLogsForViewer, getCorrelationChain, getAuditActionTypes } from "./_core/auditExport";
 import { createGatekeeper, validateChanges, analyzePrompt } from "./services/constitutionalGatekeeper";
 import { createBlockAssembler, BLOCK_TEMPLATES } from "./services/blockAssembler";
 import { createGenerationPipeline, generateCode, getSolutionOptions } from "./services/generationPipeline";
@@ -2609,6 +2609,75 @@ export const appRouter = router({
         }
         
         return result.stats;
+      }),
+
+    // Gate 7: Audit Viewer - list logs with pagination and filters
+    list: protectedProcedure
+      .input(z.object({
+        action: z.string().optional(),
+        status: z.enum(["success", "fail"]).optional(),
+        userId: z.number().optional(),
+        openIdMasked: z.string().optional(),
+        requestId: z.string().optional(),
+        from: z.string().datetime().optional(),
+        to: z.string().datetime().optional(),
+        page: z.number().min(1).default(1),
+        limit: z.number().min(1).max(100).default(50),
+      }))
+      .query(async ({ ctx, input }) => {
+        // Admin-only check
+        if (!isOwner(ctx.user.openId) && !hasAdminAccess(ctx.user.openId)) {
+          throw new Error("Admin access required for audit viewer");
+        }
+
+        const result = await getAuditLogsForViewer(ctx.user.openId, {
+          action: input.action,
+          status: input.status,
+          userId: input.userId,
+          openIdMasked: input.openIdMasked,
+          requestId: input.requestId,
+          from: input.from ? new Date(input.from) : undefined,
+          to: input.to ? new Date(input.to) : undefined,
+          page: input.page,
+          limit: input.limit,
+        });
+
+        if (!result.success) {
+          throw new Error(result.error || "Failed to fetch audit logs");
+        }
+
+        return result;
+      }),
+
+    // Gate 7: Get correlation chain by requestId
+    correlationChain: protectedProcedure
+      .input(z.object({
+        requestId: z.string().min(1),
+      }))
+      .query(async ({ ctx, input }) => {
+        // Admin-only check
+        if (!isOwner(ctx.user.openId) && !hasAdminAccess(ctx.user.openId)) {
+          throw new Error("Admin access required for correlation chain");
+        }
+
+        const result = await getCorrelationChain(ctx.user.openId, input.requestId);
+
+        if (!result.success) {
+          throw new Error(result.error || "Failed to fetch correlation chain");
+        }
+
+        return result;
+      }),
+
+    // Gate 7: Get available action types for filter dropdown
+    actionTypes: protectedProcedure
+      .query(async ({ ctx }) => {
+        // Admin-only check
+        if (!isOwner(ctx.user.openId) && !hasAdminAccess(ctx.user.openId)) {
+          throw new Error("Admin access required");
+        }
+
+        return getAuditActionTypes();
       }),
   }),
 });

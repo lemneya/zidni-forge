@@ -978,3 +978,17 @@
 - [x] Timing benchmarks for common queries
 - [x] All tests pass
 - [x] RC checkpoint saved
+
+## Gate 7: Audit Viewer UI
+- [x] Admin-only audit viewer page
+- [ ] Filter by date range
+- [ ] Filter by action type
+- [ ] Filter by status (success/fail)
+- [ ] Filter by userId/openIdMasked
+- [ ] Filter by requestId
+- [x] Export button calling existing export endpoint
+- [x] RequestId drill-down showing correlation chain
+- [ ] Screenshot: non-admin denied access
+- [ ] Screenshot: owner viewing filtered logs
+- [ ] Screenshot: requestId drill-down with full chain
+- [ ] RC checkpoint saved
