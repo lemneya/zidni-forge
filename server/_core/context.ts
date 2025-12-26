@@ -27,8 +27,8 @@ export async function createContext(
   if (user && user.openId) {
     const accessCheck = validateAccess(user.openId);
     
-    // Log the access attempt
-    logAccessAttempt(user.openId, accessCheck.allowed, opts.req.path);
+    // Log the access attempt (include reason for denials)
+    logAccessAttempt(user.openId, accessCheck.allowed, opts.req.path, accessCheck.reason);
     
     if (!accessCheck.allowed) {
       // User authenticated via OAuth but NOT on allowlist

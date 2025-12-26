@@ -179,17 +179,25 @@ export function checkAccess(openId: string): AccessCheckResult {
 /**
  * Log access attempt (for audit trail)
  */
-export function logAccessAttempt(openId: string, allowed: boolean, endpoint: string): void {
+export function logAccessAttempt(openId: string, allowed: boolean, endpoint: string, reason?: string): void {
   const timestamp = new Date().toISOString();
   const member = getStaffMember(openId);
   
   // In production, this would write to a database or logging service
-  console.log(JSON.stringify({
+  const logEntry: Record<string, unknown> = {
     type: 'ACCESS_ATTEMPT',
     timestamp,
     openId: openId ? `${openId.substring(0, 8)}...` : 'anonymous',
     allowed,
     endpoint,
     accessLevel: member?.accessLevel || 'none',
-  }));
+  };
+  
+  // Include denial reason for failed attempts
+  if (!allowed && reason) {
+    logEntry.reason = reason;
+    logEntry.status = 403;
+  }
+  
+  console.log(JSON.stringify(logEntry));
 }
