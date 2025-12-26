@@ -29,6 +29,7 @@ import VoiceCloning from "./pages/VoiceCloning";
 import Compare from "./pages/Compare";
 import DialectLab from "./pages/DialectLab";
 import DataCollection from "./pages/DataCollection";
+import QualityPipeline from "./pages/QualityPipeline";
 
 function Router() {
   return (
@@ -59,6 +60,7 @@ function Router() {
       <Route path="/dialect-lab" component={DialectLab} />
       <Route path="/dialect-lab/:projectId" component={DialectLab} />
       <Route path="/data-collection" component={DataCollection} />
+      <Route path="/quality-pipeline" component={QualityPipeline} />
       <Route path="/data-collection/:projectId" component={DataCollection} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />

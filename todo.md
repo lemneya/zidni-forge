@@ -775,3 +775,62 @@
 - [x] Manual entry validation tests
 - [x] Voice transcription flow tests
 - [x] Hassania marker detection tests
+
+
+## Dialect Lab Quality Enhancement - Council & Agent Integration (COMPLETED)
+
+### Dialect Council of Five
+- [x] Create dialectCouncilService.ts adapting Council of Five for dialect validation
+- [x] Al-Hakim (Sage) - Validates linguistic authenticity and historical accuracy
+- [x] Al-Naqid (Critic) - Identifies MSA contamination and non-Hassania patterns
+- [x] Al-Bani (Builder) - Generates high-quality synthetic variations
+- [x] Al-Haris (Guard) - Enforces dialect purity rules (Constitutional for language)
+- [x] Al-Muhami (Advocate) - Preserves regional variations and valid edge cases
+- [x] Debate system for contested entries with rounds
+- [x] Consensus voting for validation decisions (5 decision types)
+- [x] Confidence scoring per council member
+- [x] Regional variation support (Nouakchott, Atar, Nema, Kiffa)
+- [x] MSA contamination detection (7 markers)
+- [x] Hassania marker validation (interrogatives, temporals, verbs)
+
+### Browser Agent for Autonomous Collection
+- [x] Create dialectBrowserAgentService.ts
+- [x] Autonomous scraping of Mauritanian news sites (Al-Akhbar, Sahara Media)
+- [x] YouTube comment extraction for Mauritania videos
+- [x] Twitter/X hashtag collection (#حسانية, #موريتانيا)
+- [x] Forum and blog text extraction (RimWeb)
+- [x] Radio Mauritanie transcript integration
+- [x] Rate limiting and respectful scraping
+- [x] Task queue with priority management
+- [x] Hassania-specific search terms
+- [x] Marker detection during collection (5 categories)
+
+### Quality Pipeline
+- [x] Create dialectQualityPipelineService.ts
+- [x] Stage 1: Raw data collection (Agent + Manual + Voice)
+- [x] Stage 2: Council debate for authenticity
+- [x] Stage 3: Validated data storage
+- [x] Stage 4: Synthetic generation with multiplier config
+- [x] Stage 5: Council review of synthetic data
+- [x] Stage 6: Ready for fine-tuning
+- [x] Stage 7: Exported to JSONL
+- [x] Pipeline progress tracking
+- [x] Quality metrics dashboard
+- [x] Configurable thresholds (confidence, consensus, synthetic)
+
+### UI Updates
+- [x] Create /quality-pipeline page with 4 tabs
+- [x] Overview tab with pipeline visualization and stats
+- [x] Council tab showing 5 members with stats
+- [x] Agent tab with task monitor and top markers
+- [x] Config tab with sliders and switches
+- [x] Pipeline stage progress with counts
+- [x] Export JSONL button
+
+### Testing
+- [x] All 416 tests passing
+- [x] 58 dialect quality specific tests
+- [x] Council validation tests (members, rules, decisions, regions)
+- [x] Browser agent tests (targets, search terms, markers)
+- [x] Pipeline tests (stages, config, sources, export)
+- [x] Integration tests (data flow, synthetic generation, export)
