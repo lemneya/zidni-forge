@@ -30,8 +30,17 @@ import {
   ChevronRight,
   Loader2,
   Terminal,
-  BookOpen
+  BookOpen,
+  Mic,
+  MicOff,
+  Eye,
+  EyeOff,
+  Settings2,
+  History,
+  Pause,
+  RotateCcw
 } from "lucide-react";
+import { VoiceInputService } from "@/services/voiceInputService";
 
 interface Message {
   id: string;
@@ -53,6 +62,16 @@ interface TaskStep {
   action: string;
 }
 
+interface ThoughtStream {
+  id: number;
+  type: string;
+  content: string;
+  progress: number;
+  status: string;
+}
+
+type CollaborativeMode = 'autonomous' | 'collaborative' | 'supervised';
+
 export default function Agent() {
   const { user, loading } = useAuth();
   const [input, setInput] = useState("");
@@ -67,13 +86,84 @@ export default function Agent() {
   const [currentSession, setCurrentSession] = useState<string | null>(null);
   const [taskSteps, setTaskSteps] = useState<TaskStep[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceSupported, setVoiceSupported] = useState(false);
+  const [collaborativeMode, setCollaborativeMode] = useState<CollaborativeMode>('collaborative');
+  const [showThoughts, setShowThoughts] = useState(true);
+  const [activeThoughts, setActiveThoughts] = useState<ThoughtStream[]>([]);
+  const [pendingApprovals, setPendingApprovals] = useState<number>(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const voiceServiceRef = useRef<VoiceInputService | null>(null);
+
+  // Initialize voice service
+  useEffect(() => {
+    voiceServiceRef.current = new VoiceInputService();
+    setVoiceSupported(voiceServiceRef.current.isSupported());
+    
+    return () => {
+      voiceServiceRef.current?.stopListening();
+    };
+  }, []);
 
   const createSession = trpc.agent.createSession.useMutation();
   const processCommand = trpc.agent.processCommand.useMutation();
   const executeStep = trpc.agent.executeStep.useMutation();
   const getKnowledge = trpc.agent.getKnowledge.useQuery();
   const listSessions = trpc.agent.listSessions.useQuery();
+
+  // Voice input handlers
+  const toggleVoiceInput = () => {
+    if (!voiceServiceRef.current) return;
+    
+    if (isListening) {
+      voiceServiceRef.current.stopListening();
+      setIsListening(false);
+    } else {
+      voiceServiceRef.current.setCallbacks({
+        onResult: (result) => {
+          setInput(result.transcript);
+          if (result.isFinal) {
+            // Auto-submit on final transcript
+            // handleSubmit({ preventDefault: () => {} } as React.FormEvent);
+          }
+        },
+        onError: (error: string) => {
+          console.error('Voice error:', error);
+          setIsListening(false);
+          addMessage('system', `🎤 Voice error: ${error}`);
+        },
+        onEnd: () => {
+          setIsListening(false);
+        }
+      });
+      voiceServiceRef.current.startListening();
+      setIsListening(true);
+      addMessage('system', '🎤 Listening... Speak your command.');
+    }
+  };
+
+  // Collaborative mode handlers
+  const handleModeChange = (mode: CollaborativeMode) => {
+    setCollaborativeMode(mode);
+    const modeDescriptions = {
+      autonomous: 'I\'ll work independently and only ask for approval on critical actions.',
+      collaborative: 'I\'ll show my thought process and ask for approval on significant actions.',
+      supervised: 'I\'ll ask for your approval before every action.'
+    };
+    addMessage('system', `🔄 Mode changed to **${mode}**. ${modeDescriptions[mode]}`);
+  };
+
+  const handleApproveThought = (thoughtId: number) => {
+    setActiveThoughts(prev => prev.filter(t => t.id !== thoughtId));
+    setPendingApprovals(prev => Math.max(0, prev - 1));
+    addMessage('system', '✅ Action approved. Continuing...');
+  };
+
+  const handleRejectThought = (thoughtId: number) => {
+    setActiveThoughts(prev => prev.filter(t => t.id !== thoughtId));
+    setPendingApprovals(prev => Math.max(0, prev - 1));
+    addMessage('system', '❌ Action rejected. Looking for alternatives...');
+  };
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -338,10 +428,24 @@ export default function Agent() {
                     <Input
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
-                      placeholder="Describe what you want to build, or type 'help' for commands..."
-                      disabled={isProcessing}
+                      placeholder={isListening ? "Listening..." : "Describe what you want to build, or type 'help' for commands..."}
+                      disabled={isProcessing || isListening}
                       className="flex-1"
                     />
+                    {voiceSupported && (
+                      <Button 
+                        type="button" 
+                        variant={isListening ? "destructive" : "outline"}
+                        onClick={toggleVoiceInput}
+                        disabled={isProcessing}
+                      >
+                        {isListening ? (
+                          <MicOff className="h-4 w-4" />
+                        ) : (
+                          <Mic className="h-4 w-4" />
+                        )}
+                      </Button>
+                    )}
                     <Button type="submit" disabled={isProcessing || !input.trim()}>
                       {isProcessing ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -375,6 +479,111 @@ export default function Agent() {
 
           {/* Sidebar */}
           <div className="space-y-4">
+            {/* Collaborative Mode */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Settings2 className="h-4 w-4" />
+                  Collaboration Mode
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <div className="grid grid-cols-3 gap-1">
+                  <Button 
+                    variant={collaborativeMode === 'autonomous' ? 'default' : 'outline'} 
+                    size="sm"
+                    className="text-xs"
+                    onClick={() => handleModeChange('autonomous')}
+                  >
+                    Auto
+                  </Button>
+                  <Button 
+                    variant={collaborativeMode === 'collaborative' ? 'default' : 'outline'} 
+                    size="sm"
+                    className="text-xs"
+                    onClick={() => handleModeChange('collaborative')}
+                  >
+                    Collab
+                  </Button>
+                  <Button 
+                    variant={collaborativeMode === 'supervised' ? 'default' : 'outline'} 
+                    size="sm"
+                    className="text-xs"
+                    onClick={() => handleModeChange('supervised')}
+                  >
+                    Supervised
+                  </Button>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Show thoughts</span>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="h-6 w-6 p-0"
+                    onClick={() => setShowThoughts(!showThoughts)}
+                  >
+                    {showThoughts ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                  </Button>
+                </div>
+                {pendingApprovals > 0 && (
+                  <Badge variant="destructive" className="w-full justify-center">
+                    {pendingApprovals} pending approval{pendingApprovals > 1 ? 's' : ''}
+                  </Badge>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Thought Stream */}
+            {showThoughts && activeThoughts.length > 0 && (
+              <Card className="border-primary/50">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <Brain className="h-4 w-4 text-primary animate-pulse" />
+                    Agent Thinking...
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {activeThoughts.map((thought) => (
+                    <div key={thought.id} className="text-xs space-y-1">
+                      <div className="flex items-center justify-between">
+                        <Badge variant="outline" className="text-xs">{thought.type}</Badge>
+                        <span className="text-muted-foreground">{thought.progress}%</span>
+                      </div>
+                      <p className="text-muted-foreground line-clamp-2">{thought.content}</p>
+                      <div className="h-1 bg-muted rounded-full overflow-hidden">
+                        <div 
+                          className="h-full bg-primary transition-all" 
+                          style={{ width: `${thought.progress}%` }}
+                        />
+                      </div>
+                      {thought.status === 'needs_approval' && (
+                        <div className="flex gap-1 mt-1">
+                          <Button 
+                            size="sm" 
+                            variant="outline" 
+                            className="h-6 text-xs flex-1"
+                            onClick={() => handleApproveThought(thought.id)}
+                          >
+                            <CheckCircle className="h-3 w-3 mr-1" />
+                            Approve
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline" 
+                            className="h-6 text-xs flex-1"
+                            onClick={() => handleRejectThought(thought.id)}
+                          >
+                            <XCircle className="h-3 w-3 mr-1" />
+                            Reject
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+
             {/* Task Progress */}
             <Card>
               <CardHeader className="pb-3">
@@ -442,6 +651,7 @@ export default function Agent() {
                   <TabsList className="w-full">
                     <TabsTrigger value="platform" className="flex-1 text-xs">Platform</TabsTrigger>
                     <TabsTrigger value="tools" className="flex-1 text-xs">Tools</TabsTrigger>
+                    <TabsTrigger value="memory" className="flex-1 text-xs">Memory</TabsTrigger>
                   </TabsList>
                   <TabsContent value="platform" className="mt-2">
                     <div className="space-y-1 text-xs text-muted-foreground">
@@ -462,6 +672,19 @@ export default function Agent() {
                       <div>• Project Templates</div>
                       <div>• Usage Analytics</div>
                     </div>
+                  </TabsContent>
+                  <TabsContent value="memory" className="mt-2">
+                    <div className="space-y-1 text-xs text-muted-foreground">
+                      <div>• Conversation History</div>
+                      <div>• Learned Preferences</div>
+                      <div>• Project Context</div>
+                      <div>• Successful Patterns</div>
+                      <div>• Error Fixes</div>
+                    </div>
+                    <Button variant="ghost" size="sm" className="w-full mt-2 text-xs">
+                      <History className="h-3 w-3 mr-1" />
+                      View Memory
+                    </Button>
                   </TabsContent>
                 </Tabs>
               </CardContent>

@@ -976,3 +976,136 @@ export const dailyUsageSummary = mysqlTable("daily_usage_summary", {
 
 export type DailyUsageSummary = typeof dailyUsageSummary.$inferSelect;
 export type InsertDailyUsageSummary = typeof dailyUsageSummary.$inferInsert;
+
+
+/**
+ * Agent Memory - Stores conversation history and context
+ */
+export const agentMemory = mysqlTable("agent_memory", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  sessionId: varchar("sessionId", { length: 64 }).notNull(),
+  
+  // Message data
+  role: mysqlEnum("memoryRole", ["user", "agent", "council", "system"]).notNull(),
+  content: text("content").notNull(),
+  
+  // Context
+  command: varchar("command", { length: 64 }),  // build, research, fix, explain, etc.
+  taskId: varchar("taskId", { length: 64 }),
+  stepId: varchar("stepId", { length: 64 }),
+  
+  // Metadata
+  confidence: decimal("confidence", { precision: 5, scale: 4 }),
+  metadata: json("metadata"),
+  
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type AgentMemory = typeof agentMemory.$inferSelect;
+export type InsertAgentMemory = typeof agentMemory.$inferInsert;
+
+/**
+ * Agent Preferences - Learned user preferences
+ */
+export const agentPreferences = mysqlTable("agent_preferences", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  
+  // Preference category
+  category: mysqlEnum("prefCategory", [
+    "coding_style", "framework", "language", "architecture",
+    "ui_preference", "communication", "workflow", "tools"
+  ]).notNull(),
+  
+  // Preference data
+  key: varchar("prefKey", { length: 128 }).notNull(),
+  value: text("prefValue").notNull(),
+  
+  // Learning metadata
+  confidence: decimal("confidence", { precision: 5, scale: 4 }).default("0.5").notNull(),
+  occurrences: int("occurrences").default(1).notNull(),
+  lastUsed: timestamp("lastUsed").defaultNow().notNull(),
+  
+  // Source of learning
+  source: mysqlEnum("prefSource", ["explicit", "inferred", "default"]).default("inferred").notNull(),
+  
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type AgentPreference = typeof agentPreferences.$inferSelect;
+export type InsertAgentPreference = typeof agentPreferences.$inferInsert;
+
+/**
+ * Agent Context - Stores important context for recall
+ */
+export const agentContext = mysqlTable("agent_context", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  
+  // Context type
+  contextType: mysqlEnum("contextType", [
+    "project_info", "code_snippet", "decision", "error_fix",
+    "user_feedback", "successful_pattern", "failed_pattern"
+  ]).notNull(),
+  
+  // Context data
+  title: varchar("title", { length: 255 }).notNull(),
+  content: text("content").notNull(),
+  
+  // Relevance
+  importance: mysqlEnum("importance", ["low", "medium", "high", "critical"]).default("medium").notNull(),
+  tags: json("tags"),  // Array of tags for search
+  
+  // Reference
+  projectId: int("projectId"),
+  sessionId: varchar("sessionId", { length: 64 }),
+  
+  // Expiry
+  expiresAt: timestamp("expiresAt"),
+  
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type AgentContext = typeof agentContext.$inferSelect;
+export type InsertAgentContext = typeof agentContext.$inferInsert;
+
+/**
+ * Agent Thought Stream - Real-time thought process for collaborative mode
+ */
+export const agentThoughts = mysqlTable("agent_thoughts", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  sessionId: varchar("sessionId", { length: 64 }).notNull(),
+  taskId: varchar("taskId", { length: 64 }).notNull(),
+  
+  // Thought data
+  thoughtType: mysqlEnum("thoughtType", [
+    "planning", "reasoning", "researching", "coding",
+    "debugging", "validating", "waiting", "asking"
+  ]).notNull(),
+  
+  content: text("content").notNull(),
+  
+  // Status
+  status: mysqlEnum("thoughtStatus", ["active", "completed", "cancelled", "paused"]).default("active").notNull(),
+  
+  // Confidence and progress
+  confidence: decimal("confidence", { precision: 5, scale: 4 }),
+  progress: int("progress").default(0),  // 0-100
+  
+  // User interaction
+  userFeedback: mysqlEnum("userFeedback", ["accepted", "rejected", "modified", "none"]).default("none"),
+  userComment: text("userComment"),
+  
+  // Timing
+  startedAt: timestamp("startedAt").defaultNow().notNull(),
+  completedAt: timestamp("completedAt"),
+  
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type AgentThought = typeof agentThoughts.$inferSelect;
+export type InsertAgentThought = typeof agentThoughts.$inferInsert;
