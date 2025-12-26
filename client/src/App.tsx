@@ -23,6 +23,8 @@ import Templates from "./pages/Templates";
 import MyProjects from "./pages/MyProjects";
 import Analytics from "./pages/Analytics";
 import Agent from "./pages/Agent";
+import Leaderboard from "./pages/Leaderboard";
+import MultiAgent from "./pages/MultiAgent";
 
 function Router() {
   return (
@@ -46,6 +48,8 @@ function Router() {
       <Route path="/my-projects" component={MyProjects} />
       <Route path="/analytics" component={Analytics} />
       <Route path="/agent" component={Agent} />
+      <Route path="/leaderboard" component={Leaderboard} />
+      <Route path="/multi-agent" component={MultiAgent} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

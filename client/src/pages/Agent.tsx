@@ -38,9 +38,17 @@ import {
   Settings2,
   History,
   Pause,
-  RotateCcw
+  RotateCcw,
+  Volume2,
+  VolumeX,
+  Download,
+  Upload,
+  Trophy,
+  UsersRound
 } from "lucide-react";
 import { VoiceInputService } from "@/services/voiceInputService";
+import { getVoiceOutputService, VOICE_PRESETS } from "@/services/voiceOutputService";
+import { getMemoryExportService } from "@/services/memoryExportService";
 
 interface Message {
   id: string;
@@ -92,16 +100,33 @@ export default function Agent() {
   const [showThoughts, setShowThoughts] = useState(true);
   const [activeThoughts, setActiveThoughts] = useState<ThoughtStream[]>([]);
   const [pendingApprovals, setPendingApprovals] = useState<number>(0);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [autoSpeak, setAutoSpeak] = useState(false);
+  const [voiceOutputSupported, setVoiceOutputSupported] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const voiceServiceRef = useRef<VoiceInputService | null>(null);
+  const voiceOutputRef = useRef(getVoiceOutputService());
+  const memoryExportRef = useRef(getMemoryExportService());
 
-  // Initialize voice service
+  // Initialize voice services
   useEffect(() => {
     voiceServiceRef.current = new VoiceInputService();
     setVoiceSupported(voiceServiceRef.current.isSupported());
+    setVoiceOutputSupported(voiceOutputRef.current.isSupported());
+    
+    // Set up voice output callbacks
+    voiceOutputRef.current.setCallbacks({
+      onStart: () => setIsSpeaking(true),
+      onEnd: () => setIsSpeaking(false),
+      onError: (error) => {
+        console.error('Voice output error:', error);
+        setIsSpeaking(false);
+      }
+    });
     
     return () => {
       voiceServiceRef.current?.stopListening();
+      voiceOutputRef.current.stop();
     };
   }, []);
 
@@ -163,6 +188,82 @@ export default function Agent() {
     setActiveThoughts(prev => prev.filter(t => t.id !== thoughtId));
     setPendingApprovals(prev => Math.max(0, prev - 1));
     addMessage('system', '❌ Action rejected. Looking for alternatives...');
+  };
+
+  // Voice output handlers
+  const speakMessage = (text: string) => {
+    if (!voiceOutputSupported) return;
+    voiceOutputRef.current.speak(text, true);
+  };
+
+  const stopSpeaking = () => {
+    voiceOutputRef.current.stop();
+  };
+
+  const toggleAutoSpeak = () => {
+    const newValue = !autoSpeak;
+    setAutoSpeak(newValue);
+    voiceOutputRef.current.setAutoSpeak(newValue);
+    addMessage('system', newValue ? '🔊 Auto-speak enabled. I\'ll read my responses aloud.' : '🔇 Auto-speak disabled.');
+  };
+
+  // Memory export/import handlers
+  const handleExportMemory = () => {
+    const exportData = memoryExportRef.current.createExport(
+      messages.map(m => ({
+        id: m.id,
+        sessionId: currentSession || 'default',
+        role: m.role === 'agent' ? 'agent' : m.role === 'user' ? 'user' : 'system',
+        content: m.content,
+        timestamp: m.timestamp.getTime(),
+        metadata: m.metadata
+      })),
+      [], // preferences would come from backend
+      [], // project contexts would come from backend
+      {
+        includeConversations: true,
+        includePreferences: true,
+        includeProjectContexts: true,
+        anonymize: false
+      },
+      String(user?.id || 'anonymous')
+    );
+    
+    memoryExportRef.current.downloadExport(exportData);
+    addMessage('system', '📥 Memory exported successfully!');
+  };
+
+  const handleImportMemory = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    
+    try {
+      const importData = await memoryExportRef.current.readImportFile(file);
+      const validation = memoryExportRef.current.validateImport(importData);
+      
+      if (!validation.valid) {
+        addMessage('system', `❌ Import failed: ${validation.errors.join(', ')}`);
+        return;
+      }
+      
+      // Import conversations
+      if (importData.conversations) {
+        const importedMessages: Message[] = importData.conversations.map(c => ({
+          id: c.id,
+          role: c.role as Message['role'],
+          content: c.content,
+          timestamp: new Date(c.timestamp)
+        }));
+        setMessages(prev => [...prev, ...importedMessages]);
+      }
+      
+      addMessage('system', `📤 Memory imported! ${validation.stats.totalConversations} conversations loaded.`);
+    } catch (error) {
+      addMessage('system', `❌ Import failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+    
+    // Reset file input
+    event.target.value = '';
   };
 
   useEffect(() => {
@@ -412,12 +513,24 @@ export default function Agent() {
                               </p>
                             ))}
                           </div>
-                          <div className="text-xs text-muted-foreground mt-2">
-                            {message.timestamp.toLocaleTimeString()}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+<div className="flex items-center justify-between mt-2">
+                                            <span className="text-xs text-muted-foreground">
+                                              {message.timestamp.toLocaleTimeString()}
+                                            </span>
+                                            {message.role === 'agent' && voiceOutputSupported && (
+                                              <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-6 w-6 p-0"
+                                                onClick={() => speakMessage(message.content)}
+                                              >
+                                                <Volume2 className="h-3 w-3" />
+                                              </Button>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    ))}
                     <div ref={messagesEndRef} />
                   </div>
                 </ScrollArea>
@@ -471,6 +584,25 @@ export default function Agent() {
                       <HelpCircle className="h-3 w-3 mr-1" />
                       Help
                     </Button>
+                    <div className="flex-1" />
+                    {voiceOutputSupported && (
+                      <>
+                        {isSpeaking && (
+                          <Button variant="ghost" size="sm" onClick={stopSpeaking}>
+                            <VolumeX className="h-3 w-3 mr-1" />
+                            Stop
+                          </Button>
+                        )}
+                        <Button 
+                          variant={autoSpeak ? "default" : "ghost"} 
+                          size="sm" 
+                          onClick={toggleAutoSpeak}
+                        >
+                          {autoSpeak ? <Volume2 className="h-3 w-3 mr-1" /> : <VolumeX className="h-3 w-3 mr-1" />}
+                          Auto-Speak
+                        </Button>
+                      </>
+                    )}
                   </div>
                 </div>
               </CardContent>
@@ -635,6 +767,19 @@ export default function Agent() {
                   <Users className="h-4 w-4 mr-2" />
                   Explain Council
                 </Button>
+                <Separator className="my-2" />
+                <Link href="/multi-agent">
+                  <Button variant="outline" size="sm" className="w-full justify-start">
+                    <UsersRound className="h-4 w-4 mr-2" />
+                    Multi-Agent Mode
+                  </Button>
+                </Link>
+                <Link href="/leaderboard">
+                  <Button variant="outline" size="sm" className="w-full justify-start">
+                    <Trophy className="h-4 w-4 mr-2" />
+                    Agent Leaderboard
+                  </Button>
+                </Link>
               </CardContent>
             </Card>
 
@@ -681,10 +826,36 @@ export default function Agent() {
                       <div>• Successful Patterns</div>
                       <div>• Error Fixes</div>
                     </div>
-                    <Button variant="ghost" size="sm" className="w-full mt-2 text-xs">
-                      <History className="h-3 w-3 mr-1" />
-                      View Memory
-                    </Button>
+                    <div className="flex gap-1 mt-2">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="flex-1 text-xs"
+                        onClick={handleExportMemory}
+                      >
+                        <Download className="h-3 w-3 mr-1" />
+                        Export
+                      </Button>
+                      <label className="flex-1">
+                        <input
+                          type="file"
+                          accept=".json"
+                          onChange={handleImportMemory}
+                          className="hidden"
+                        />
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="w-full text-xs"
+                          asChild
+                        >
+                          <span>
+                            <Upload className="h-3 w-3 mr-1" />
+                            Import
+                          </span>
+                        </Button>
+                      </label>
+                    </div>
                   </TabsContent>
                 </Tabs>
               </CardContent>

@@ -509,3 +509,58 @@
 - [x] Voice input service tested
 - [x] Memory persistence tested
 - [x] Collaborative mode tested
+
+
+## Agent Advanced Features (COMPLETED)
+
+### Voice Output (Text-to-Speech)
+- [x] Create voice output service using Web Speech API (voiceOutputService.ts)
+- [x] Add speaker button to agent messages
+- [x] Implement TTS with 4 voice presets (Professional, Friendly, Calm, Energetic)
+- [x] Add voice speed/pitch controls (rate 0.1-2.0, pitch 0.1-2.0)
+- [x] Support auto-speak mode for responses
+- [x] Strip markdown for cleaner speech output
+- [x] Support 17+ languages
+
+### Memory Export/Import
+- [x] Create memory export service (memoryExportService.ts)
+- [x] Export conversations, preferences, project context (JSON format)
+- [x] Create memory import service with validation
+- [x] Add export/import buttons to Agent UI (Knowledge Base > Memory tab)
+- [x] Support selective export (conversations only, preferences only)
+- [x] Add memory merge capability (handle duplicates)
+- [x] Support anonymization option
+- [x] Version compatibility checking
+
+### Multi-Agent Collaboration
+- [x] Create multi-agent orchestration service (multiAgentService.ts)
+- [x] Define 10 specialist agents (Coordinator, Frontend, Backend, Testing, DevOps, UX, Security, Database, Architecture, Documentation)
+- [x] Implement agent-to-agent communication protocol (broadcast, direct, escalation)
+- [x] Add task delegation and handoff logic
+- [x] Create collaboration session management
+- [x] Build Multi-Agent page UI (/multi-agent)
+- [x] Agent profiles with avatars, capabilities, preferred LLMs
+- [x] Task decomposition based on project goal
+- [x] Real-time message stream between agents
+
+### Agent Scoring & Leaderboard
+- [x] Create agent scoring service (agentScoringService.ts)
+- [x] Implement speed metrics (TTFT, TPS, latency)
+- [x] Implement accuracy metrics (task completion, test pass rate, first-try success)
+- [x] Implement quality metrics (lint score, best practices, constitutional compliance)
+- [x] Implement cost efficiency metrics (cost per task, token efficiency)
+- [x] Implement reliability metrics (API availability, consistency, hallucination rate)
+- [x] Create composite scoring algorithm with weighted categories
+- [x] Build Elo rating system for agent comparison (K=32)
+- [x] Create standard benchmark test suite (simple, medium, complex, edge_case)
+- [x] Build Leaderboard page UI (/leaderboard)
+- [x] Agent comparison tool (side-by-side metrics)
+- [x] Badge system (Speed Demon, Precision Master, Quality Champion, etc.)
+- [x] Use case weighted scoring (Rapid Prototyping, Production, Learning, Budget, Mission Critical)
+
+### Testing
+- [x] All 197 tests passing
+- [x] Voice output service tests (text processing, voice selection)
+- [x] Memory export/import tests (validation, versioning, merge)
+- [x] Multi-agent collaboration tests (task decomposition, communication)
+- [x] Agent scoring tests (metrics, Elo rating, benchmarks)

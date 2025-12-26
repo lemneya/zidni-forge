@@ -25,7 +25,9 @@ import {
   LayoutTemplate,
   FolderOpen,
   BarChart3,
-  Bot
+  Bot,
+  Trophy,
+  UsersRound
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -160,6 +162,18 @@ export default function Dashboard() {
             <div className="nav-item">
               <Bot className="w-5 h-5" />
               <span>Zidni Agent</span>
+            </div>
+          </Link>
+          <Link href="/multi-agent">
+            <div className="nav-item">
+              <UsersRound className="w-5 h-5" />
+              <span>Multi-Agent</span>
+            </div>
+          </Link>
+          <Link href="/leaderboard">
+            <div className="nav-item">
+              <Trophy className="w-5 h-5" />
+              <span>Leaderboard</span>
             </div>
           </Link>
         </nav>
