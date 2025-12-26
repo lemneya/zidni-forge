@@ -17,9 +17,15 @@ export const requestIdStorage = new AsyncLocalStorage<string>();
 
 /**
  * Get the current request ID from async context
+ * Gate 4: Always returns a valid UUID - generates one if not in async context
  */
 export function getRequestId(): string {
-  return requestIdStorage.getStore() || "no-request-id";
+  const stored = requestIdStorage.getStore();
+  if (stored) return stored;
+  
+  // Fallback: generate a new ID for edge cases (should rarely happen)
+  // This ensures we never have "no-request-id" in audit logs
+  return generateRequestId();
 }
 
 /**

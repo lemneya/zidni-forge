@@ -939,3 +939,18 @@
 - [x] Audit log row: generation request
 - [x] Command outputs: pnpm test, pnpm check, pnpm build, pnpm audit --prod, gitleaks detect -v
 - [x] New RC hash + freeze statement
+
+
+## Gate 4: Audit Coverage Completeness
+
+- [x] PROJECT_UPDATE logged (success + fail)
+- [x] PROJECT_DELETE logged (success + fail)
+- [x] PROJECT_GET logged (success + fail)
+- [x] GENERATION_FAILED logged with errorCode + errorMessage
+- [x] SETTINGS_UPDATE logged (admin/owner-only)
+- [x] ALLOWLIST_CHANGE logged (admin/owner-only)
+- [x] API_KEY_CHANGE logged (admin/owner-only)
+- [x] Export usage audited (audit export generates audit event)
+- [x] No "no-request-id" events - every request gets requestId
+- [ ] All tests pass
+- [ ] RC checkpoint saved

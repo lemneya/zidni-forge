@@ -1,0 +1,36 @@
+{
+  "query": "SHOW CREATE TABLE audit_logs;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2PnZkskDbUWYSUR.59c15d09dccb --database AAMxkyQeBBAbzVRPZ7ubE3 --execute SHOW CREATE TABLE audit_logs;",
+  "rows": [
+    {
+      "Table": "audit_logs",
+      "Create Table": "CREATE TABLE `audit_logs` ("
+    }
+  ],
+  "messages": [
+    "  `id` int(11) NOT NULL AUTO_INCREMENT,",
+    "  `timestamp` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,",
+    "  `userId` int(11) DEFAULT NULL,",
+    "  `openIdMasked` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,",
+    "  `auditRole` enum('owner','admin','staff','readonly','none') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'none',",
+    "  `auditAction` enum('AUTH_LOGIN','AUTH_DENIED','AUTH_LOGOUT','PROJECT_CREATE','PROJECT_UPDATE','PROJECT_DELETE','PROJECT_GET','GENERATION_REQUEST','GENERATION_RESULT','GENERATION_FAILED','SETTINGS_UPDATE','ALLOWLIST_CHANGE','API_KEY_CHANGE') COLLATE utf8mb4_unicode_ci NOT NULL,",
+    "  `resourceType` enum('auth','project','generation','settings','allowlist','api_key','system') COLLATE utf8mb4_unicode_ci NOT NULL,",
+    "  `resourceId` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,",
+    "  `requestId` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,",
+    "  `ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,",
+    "  `userAgent` text COLLATE utf8mb4_unicode_ci DEFAULT NULL,",
+    "  `metaJson` json DEFAULT NULL,",
+    "  `auditStatus` enum('success','fail') COLLATE utf8mb4_unicode_ci NOT NULL,",
+    "  `errorCode` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,",
+    "  `errorMessage` text COLLATE utf8mb4_unicode_ci DEFAULT NULL,",
+    "  PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,",
+    "  KEY `idx_audit_timestamp` (`timestamp`),",
+    "  KEY `idx_audit_user_timestamp` (`userId`,`timestamp`),",
+    "  KEY `idx_audit_request_id` (`requestId`),",
+    "  KEY `idx_audit_action_timestamp` (`auditAction`,`timestamp`)",
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci AUTO_INCREMENT=30001"
+  ],
+  "stdout": "Table\tCreate Table\naudit_logs\tCREATE TABLE `audit_logs` (\n  `id` int(11) NOT NULL AUTO_INCREMENT,\n  `timestamp` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `userId` int(11) DEFAULT NULL,\n  `openIdMasked` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `auditRole` enum('owner','admin','staff','readonly','none') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'none',\n  `auditAction` enum('AUTH_LOGIN','AUTH_DENIED','AUTH_LOGOUT','PROJECT_CREATE','PROJECT_UPDATE','PROJECT_DELETE','PROJECT_GET','GENERATION_REQUEST','GENERATION_RESULT','GENERATION_FAILED','SETTINGS_UPDATE','ALLOWLIST_CHANGE','API_KEY_CHANGE') COLLATE utf8mb4_unicode_ci NOT NULL,\n  `resourceType` enum('auth','project','generation','settings','allowlist','api_key','system') COLLATE utf8mb4_unicode_ci NOT NULL,\n  `resourceId` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `requestId` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `userAgent` text COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `metaJson` json DEFAULT NULL,\n  `auditStatus` enum('success','fail') COLLATE utf8mb4_unicode_ci NOT NULL,\n  `errorCode` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `errorMessage` text COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,\n  KEY `idx_audit_timestamp` (`timestamp`),\n  KEY `idx_audit_user_timestamp` (`userId`,`timestamp`),\n  KEY `idx_audit_request_id` (`requestId`),\n  KEY `idx_audit_action_timestamp` (`auditAction`,`timestamp`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci AUTO_INCREMENT=30001\n",
+  "stderr": "",
+  "execution_time_ms": 739
+}

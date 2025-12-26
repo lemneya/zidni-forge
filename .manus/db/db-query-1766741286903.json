@@ -1,0 +1,36 @@
+{
+  "query": "SELECT id, timestamp, userId, openIdMasked, auditRole, auditAction, resourceType, resourceId, requestId, auditStatus, errorCode FROM audit_logs WHERE auditAction = 'AUTH_DENIED' ORDER BY id DESC LIMIT 5;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2PnZkskDbUWYSUR.59c15d09dccb --database AAMxkyQeBBAbzVRPZ7ubE3 --execute SELECT id, timestamp, userId, openIdMasked, auditRole, auditAction, resourceType, resourceId, requestId, auditStatus, errorCode FROM audit_logs WHERE auditAction = 'AUTH_DENIED' ORDER BY id DESC LIMIT 5;",
+  "rows": [
+    {
+      "id": "27",
+      "timestamp": "2025-12-26 09:09:15",
+      "userId": "NULL",
+      "openIdMasked": "fake_use...",
+      "auditRole": "none",
+      "auditAction": "AUTH_DENIED",
+      "resourceType": "auth",
+      "resourceId": "NULL",
+      "requestId": "test-denied-001",
+      "auditStatus": "fail",
+      "errorCode": "ACCESS_DENIED"
+    },
+    {
+      "id": "26",
+      "timestamp": "2025-12-26 09:08:11",
+      "userId": "NULL",
+      "openIdMasked": "fake_use...",
+      "auditRole": "none",
+      "auditAction": "AUTH_DENIED",
+      "resourceType": "auth",
+      "resourceId": "NULL",
+      "requestId": "no-request-id",
+      "auditStatus": "fail",
+      "errorCode": "403"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\ttimestamp\tuserId\topenIdMasked\tauditRole\tauditAction\tresourceType\tresourceId\trequestId\tauditStatus\terrorCode\n27\t2025-12-26 09:09:15\tNULL\tfake_use...\tnone\tAUTH_DENIED\tauth\tNULL\ttest-denied-001\tfail\tACCESS_DENIED\n26\t2025-12-26 09:08:11\tNULL\tfake_use...\tnone\tAUTH_DENIED\tauth\tNULL\tno-request-id\tfail\t403\n",
+  "stderr": "",
+  "execution_time_ms": 53
+}

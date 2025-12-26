@@ -324,6 +324,83 @@ export async function logProjectDelete(
 }
 
 /**
+ * Log project get/view
+ */
+export async function logProjectGet(
+  userId: number,
+  openId: string,
+  role: AuditRole,
+  projectId: number,
+  requestId: string,
+  found: boolean
+): Promise<void> {
+  await writeAuditLog({
+    userId,
+    openId,
+    role,
+    action: "PROJECT_GET",
+    resourceType: "project",
+    resourceId: projectId,
+    requestId,
+    status: found ? "success" : "fail",
+    errorCode: found ? null : "NOT_FOUND",
+    errorMessage: found ? null : "Project not found or access denied",
+  });
+}
+
+/**
+ * Log project update failure
+ */
+export async function logProjectUpdateFailed(
+  userId: number,
+  openId: string,
+  role: AuditRole,
+  projectId: number,
+  errorCode: string,
+  errorMessage: string,
+  requestId: string
+): Promise<void> {
+  await writeAuditLog({
+    userId,
+    openId,
+    role,
+    action: "PROJECT_UPDATE",
+    resourceType: "project",
+    resourceId: projectId,
+    requestId,
+    status: "fail",
+    errorCode,
+    errorMessage,
+  });
+}
+
+/**
+ * Log project delete failure
+ */
+export async function logProjectDeleteFailed(
+  userId: number,
+  openId: string,
+  role: AuditRole,
+  projectId: number,
+  errorCode: string,
+  errorMessage: string,
+  requestId: string
+): Promise<void> {
+  await writeAuditLog({
+    userId,
+    openId,
+    role,
+    action: "PROJECT_DELETE",
+    resourceType: "project",
+    resourceId: projectId,
+    requestId,
+    status: "fail",
+    errorCode,
+    errorMessage,
+  });
+}
+
+/**
  * Log generation request
  */
 export async function logGenerationRequest(
@@ -464,5 +541,51 @@ export async function logApiKeyChange(
     requestId,
     status: "success",
     meta: { provider, changeType },  // Never log the key value
+  });
+}
+
+/**
+ * Log audit export access (audit the auditors)
+ */
+export async function logAuditExport(
+  userId: number,
+  openId: string,
+  role: AuditRole,
+  filters: Record<string, unknown>,
+  resultCount: number,
+  requestId: string
+): Promise<void> {
+  await writeAuditLog({
+    userId,
+    openId,
+    role,
+    action: "SETTINGS_UPDATE",  // Using SETTINGS_UPDATE for audit export access
+    resourceType: "system",
+    requestId,
+    status: "success",
+    meta: { action: "AUDIT_EXPORT", filters, resultCount },
+  });
+}
+
+/**
+ * Log audit export denial
+ */
+export async function logAuditExportDenied(
+  userId: number | null,
+  openId: string | null,
+  reason: string,
+  requestId: string
+): Promise<void> {
+  await writeAuditLog({
+    userId,
+    openId,
+    role: "none",
+    action: "SETTINGS_UPDATE",  // Using SETTINGS_UPDATE for audit export access
+    resourceType: "system",
+    requestId,
+    status: "fail",
+    errorCode: "FORBIDDEN",
+    errorMessage: reason,
+    meta: { action: "AUDIT_EXPORT_DENIED" },
   });
 }

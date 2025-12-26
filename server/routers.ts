@@ -8,11 +8,17 @@ import {
   logProjectCreate,
   logProjectUpdate,
   logProjectDelete,
+  logProjectGet,
+  logProjectUpdateFailed,
+  logProjectDeleteFailed,
   logGenerationRequest,
   logGenerationResult,
   logGenerationFailed,
   logSettingsUpdate,
+  logAllowlistChange,
   logApiKeyChange,
+  logAuditExport,
+  logAuditExportDenied,
   type AuditRole
 } from "./_core/auditLog";
 import { getAccessLevel, isOwner, hasAdminAccess } from "./_core/allowlist";
@@ -190,7 +196,20 @@ export const appRouter = router({
     get: protectedProcedure
       .input(z.object({ id: z.number() }))
       .query(async ({ ctx, input }) => {
-        return db.getProjectById(input.id, ctx.user.id);
+        const project = await db.getProjectById(input.id, ctx.user.id);
+        
+        // Gate 4: Audit log project get (success or fail)
+        const role = (getAccessLevel(ctx.user.openId) || 'none') as AuditRole;
+        logProjectGet(
+          ctx.user.id,
+          ctx.user.openId,
+          role,
+          input.id,
+          ctx.requestId,
+          !!project
+        ).catch(err => console.error('Audit log error:', err));
+        
+        return project;
       }),
 
     create: protectedProcedure
@@ -231,38 +250,68 @@ export const appRouter = router({
       }))
       .mutation(async ({ ctx, input }) => {
         const { id, ...data } = input;
-        await db.updateProject(id, ctx.user.id, data);
-        
-        // Gate 3: Audit log project update
         const role = (getAccessLevel(ctx.user.openId) || 'none') as AuditRole;
-        logProjectUpdate(
-          ctx.user.id,
-          ctx.user.openId,
-          role,
-          id,
-          data,
-          ctx.requestId
-        ).catch(err => console.error('Audit log error:', err));
         
-        return { success: true };
+        try {
+          await db.updateProject(id, ctx.user.id, data);
+          
+          // Gate 4: Audit log project update success
+          logProjectUpdate(
+            ctx.user.id,
+            ctx.user.openId,
+            role,
+            id,
+            data,
+            ctx.requestId
+          ).catch(err => console.error('Audit log error:', err));
+          
+          return { success: true };
+        } catch (error) {
+          // Gate 4: Audit log project update failure
+          logProjectUpdateFailed(
+            ctx.user.id,
+            ctx.user.openId,
+            role,
+            id,
+            'UPDATE_FAILED',
+            error instanceof Error ? error.message : 'Unknown error',
+            ctx.requestId
+          ).catch(err => console.error('Audit log error:', err));
+          throw error;
+        }
       }),
 
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ ctx, input }) => {
-        await db.deleteProject(input.id, ctx.user.id);
-        
-        // Gate 3: Audit log project deletion
         const role = (getAccessLevel(ctx.user.openId) || 'none') as AuditRole;
-        logProjectDelete(
-          ctx.user.id,
-          ctx.user.openId,
-          role,
-          input.id,
-          ctx.requestId
-        ).catch(err => console.error('Audit log error:', err));
         
-        return { success: true };
+        try {
+          await db.deleteProject(input.id, ctx.user.id);
+          
+          // Gate 4: Audit log project deletion success
+          logProjectDelete(
+            ctx.user.id,
+            ctx.user.openId,
+            role,
+            input.id,
+            ctx.requestId
+          ).catch(err => console.error('Audit log error:', err));
+          
+          return { success: true };
+        } catch (error) {
+          // Gate 4: Audit log project deletion failure
+          logProjectDeleteFailed(
+            ctx.user.id,
+            ctx.user.openId,
+            role,
+            input.id,
+            'DELETE_FAILED',
+            error instanceof Error ? error.message : 'Unknown error',
+            ctx.requestId
+          ).catch(err => console.error('Audit log error:', err));
+          throw error;
+        }
       }),
   }),
 
@@ -2452,8 +2501,17 @@ export const appRouter = router({
         format: z.enum(["json", "csv"]).default("json")
       }))
       .query(async ({ ctx, input }) => {
+        const role = (getAccessLevel(ctx.user.openId) || 'none') as AuditRole;
+        
         // Admin-only check
         if (!isOwner(ctx.user.openId) && !hasAdminAccess(ctx.user.openId)) {
+          // Gate 4: Audit log export denial
+          logAuditExportDenied(
+            ctx.user.id,
+            ctx.user.openId,
+            "Admin access required for audit export",
+            ctx.requestId
+          ).catch(err => console.error('Audit log error:', err));
           throw new Error("Admin access required for audit export");
         }
         
@@ -2469,6 +2527,16 @@ export const appRouter = router({
         if (!result.success) {
           throw new Error(result.error || "Export failed");
         }
+        
+        // Gate 4: Audit log export access (audit the auditors)
+        logAuditExport(
+          ctx.user.id,
+          ctx.user.openId,
+          role,
+          { days: input.days, userId: input.userId, action: input.action, status: input.status, format: input.format },
+          result.count,
+          ctx.requestId
+        ).catch(err => console.error('Audit log error:', err));
         
         // Return CSV or JSON based on format
         if (input.format === "csv") {

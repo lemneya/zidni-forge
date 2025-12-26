@@ -113,9 +113,10 @@ describe('Request ID Service', () => {
   });
 
   describe('getRequestId', () => {
-    it('should return fallback when not in async context', () => {
+    it('should return valid UUID when not in async context (Gate 4: no more no-request-id)', () => {
       const requestId = getRequestId();
-      expect(requestId).toBe('no-request-id');
+      // Gate 4: Always returns a valid UUID, never "no-request-id"
+      expect(requestId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
     });
   });
 });
