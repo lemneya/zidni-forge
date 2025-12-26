@@ -952,8 +952,8 @@
 - [x] API_KEY_CHANGE logged (admin/owner-only)
 - [x] Export usage audited (audit export generates audit event)
 - [x] No "no-request-id" events - every request gets requestId
-- [ ] All tests pass
-- [ ] RC checkpoint saved
+- [x] All tests pass
+- [x] RC checkpoint saved
 
 
 ## Gate 5: Real-time Audit Alerts
@@ -964,5 +964,17 @@
 - [x] Wire API_KEY_CHANGE alerts (owner-only)
 - [x] Wire ALLOWLIST_CHANGE alerts (owner-only)
 - [x] Behavioral proof with requestId correlation
-- [ ] All tests pass
-- [ ] RC checkpoint saved
+- [x] All tests pass
+- [x] RC checkpoint saved
+
+## Gate 6: Retention + Export Integrity
+- [x] Implement 90-day retention policy
+- [x] Add safety check to never delete within retention window
+- [x] Proof retention preserves recent logs
+- [x] Export correctness tests (filters work correctly)
+- [x] Export pagination tests
+- [x] Export role checks (owner/admin only)
+- [x] Index performance verification (EXPLAIN)
+- [x] Timing benchmarks for common queries
+- [x] All tests pass
+- [x] RC checkpoint saved
