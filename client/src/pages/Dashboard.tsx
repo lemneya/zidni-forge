@@ -2,7 +2,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Link, useLocation } from "wouter";
-import { 
+import {
   Sparkles, 
   FolderKanban, 
   Boxes, 
@@ -22,7 +22,9 @@ import {
   DollarSign,
   Key,
   Terminal,
-  LayoutTemplate
+  LayoutTemplate,
+  FolderOpen,
+  BarChart3
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -139,6 +141,18 @@ export default function Dashboard() {
             <div className="nav-item">
               <LayoutTemplate className="w-5 h-5" />
               <span>Templates</span>
+            </div>
+          </Link>
+          <Link href="/my-projects">
+            <div className="nav-item">
+              <FolderOpen className="w-5 h-5" />
+              <span>My Projects</span>
+            </div>
+          </Link>
+          <Link href="/analytics">
+            <div className="nav-item">
+              <BarChart3 className="w-5 h-5" />
+              <span>Analytics</span>
             </div>
           </Link>
         </nav>

@@ -1,0 +1,60 @@
+CREATE TABLE `daily_usage_summary` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`userId` int NOT NULL,
+	`date` timestamp NOT NULL,
+	`llmCalls` int NOT NULL DEFAULT 0,
+	`voiceCalls` int NOT NULL DEFAULT 0,
+	`imageCalls` int NOT NULL DEFAULT 0,
+	`videoCalls` int NOT NULL DEFAULT 0,
+	`musicCalls` int NOT NULL DEFAULT 0,
+	`executionCalls` int NOT NULL DEFAULT 0,
+	`llmCostUsd` decimal(10,6) NOT NULL DEFAULT '0',
+	`voiceCostUsd` decimal(10,6) NOT NULL DEFAULT '0',
+	`imageCostUsd` decimal(10,6) NOT NULL DEFAULT '0',
+	`videoCostUsd` decimal(10,6) NOT NULL DEFAULT '0',
+	`musicCostUsd` decimal(10,6) NOT NULL DEFAULT '0',
+	`totalCostUsd` decimal(10,6) NOT NULL DEFAULT '0',
+	`totalInputTokens` int NOT NULL DEFAULT 0,
+	`totalOutputTokens` int NOT NULL DEFAULT 0,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `daily_usage_summary_id` PRIMARY KEY(`id`)
+);
+--> statement-breakpoint
+CREATE TABLE `scaffolded_projects` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`userId` int NOT NULL,
+	`name` varchar(255) NOT NULL,
+	`description` text,
+	`templateId` varchar(64) NOT NULL,
+	`templateName` varchar(255) NOT NULL,
+	`files` json NOT NULL,
+	`filesCount` int NOT NULL DEFAULT 0,
+	`dnaTemplates` json,
+	`scaffoldedStatus` enum('created','in_progress','completed','archived','deleted') NOT NULL DEFAULT 'created',
+	`lastOpenedAt` timestamp,
+	`sandboxSessionId` int,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `scaffolded_projects_id` PRIMARY KEY(`id`)
+);
+--> statement-breakpoint
+CREATE TABLE `usage_analytics` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`userId` int NOT NULL,
+	`providerType` enum('llm','voice','image','video','music','execution') NOT NULL,
+	`providerId` varchar(64) NOT NULL,
+	`providerName` varchar(128) NOT NULL,
+	`operation` varchar(64) NOT NULL,
+	`inputTokens` int,
+	`outputTokens` int,
+	`durationMs` int,
+	`costUsd` decimal(10,6) NOT NULL DEFAULT '0',
+	`projectId` int,
+	`generationId` int,
+	`usageStatus` enum('success','error','pending') NOT NULL DEFAULT 'success',
+	`errorMessage` text,
+	`metadata` json,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	CONSTRAINT `usage_analytics_id` PRIMARY KEY(`id`)
+);

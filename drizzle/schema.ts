@@ -855,3 +855,124 @@ export const previewSessions = mysqlTable("preview_sessions", {
 
 export type PreviewSession = typeof previewSessions.$inferSelect;
 export type InsertPreviewSession = typeof previewSessions.$inferInsert;
+
+
+/**
+ * Scaffolded Projects - Projects created from templates
+ */
+export const scaffoldedProjects = mysqlTable("scaffolded_projects", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  
+  // Project info
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  templateId: varchar("templateId", { length: 64 }).notNull(),
+  templateName: varchar("templateName", { length: 255 }).notNull(),
+  
+  // Project content
+  files: json("files").notNull(),  // Array of { path, content, language }
+  filesCount: int("filesCount").default(0).notNull(),
+  
+  // DNA templates applied
+  dnaTemplates: json("dnaTemplates"),  // Array of DNA template IDs
+  
+  // Status
+  status: mysqlEnum("scaffoldedStatus", [
+    "created",
+    "in_progress",
+    "completed",
+    "archived",
+    "deleted"
+  ]).default("created").notNull(),
+  
+  // Sandbox integration
+  lastOpenedAt: timestamp("lastOpenedAt"),
+  sandboxSessionId: int("sandboxSessionId"),
+  
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ScaffoldedProject = typeof scaffoldedProjects.$inferSelect;
+export type InsertScaffoldedProject = typeof scaffoldedProjects.$inferInsert;
+
+/**
+ * Usage Analytics - Track API calls and costs
+ */
+export const usageAnalytics = mysqlTable("usage_analytics", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  
+  // What was used
+  providerType: mysqlEnum("providerType", [
+    "llm",        // LLM providers (OpenAI, Anthropic, etc.)
+    "voice",      // Voice synthesis
+    "image",      // Image generation
+    "video",      // Video generation
+    "music",      // Music generation
+    "execution"   // Code execution
+  ]).notNull(),
+  providerId: varchar("providerId", { length: 64 }).notNull(),
+  providerName: varchar("providerName", { length: 128 }).notNull(),
+  
+  // Usage details
+  operation: varchar("operation", { length: 64 }).notNull(),  // e.g., "text-to-speech", "generate-image"
+  inputTokens: int("inputTokens"),
+  outputTokens: int("outputTokens"),
+  durationMs: int("durationMs"),
+  
+  // Cost tracking
+  costUsd: decimal("costUsd", { precision: 10, scale: 6 }).default("0").notNull(),
+  
+  // Context
+  projectId: int("projectId"),
+  generationId: int("generationId"),
+  
+  // Status
+  status: mysqlEnum("usageStatus", ["success", "error", "pending"]).default("success").notNull(),
+  errorMessage: text("errorMessage"),
+  
+  // Metadata
+  metadata: json("metadata"),  // Additional provider-specific data
+  
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type UsageAnalytics = typeof usageAnalytics.$inferSelect;
+export type InsertUsageAnalytics = typeof usageAnalytics.$inferInsert;
+
+/**
+ * Daily Usage Summary - Aggregated daily stats for faster queries
+ */
+export const dailyUsageSummary = mysqlTable("daily_usage_summary", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  date: timestamp("date").notNull(),
+  
+  // Aggregated counts
+  llmCalls: int("llmCalls").default(0).notNull(),
+  voiceCalls: int("voiceCalls").default(0).notNull(),
+  imageCalls: int("imageCalls").default(0).notNull(),
+  videoCalls: int("videoCalls").default(0).notNull(),
+  musicCalls: int("musicCalls").default(0).notNull(),
+  executionCalls: int("executionCalls").default(0).notNull(),
+  
+  // Aggregated costs
+  llmCostUsd: decimal("llmCostUsd", { precision: 10, scale: 6 }).default("0").notNull(),
+  voiceCostUsd: decimal("voiceCostUsd", { precision: 10, scale: 6 }).default("0").notNull(),
+  imageCostUsd: decimal("imageCostUsd", { precision: 10, scale: 6 }).default("0").notNull(),
+  videoCostUsd: decimal("videoCostUsd", { precision: 10, scale: 6 }).default("0").notNull(),
+  musicCostUsd: decimal("musicCostUsd", { precision: 10, scale: 6 }).default("0").notNull(),
+  totalCostUsd: decimal("totalCostUsd", { precision: 10, scale: 6 }).default("0").notNull(),
+  
+  // Token usage
+  totalInputTokens: int("totalInputTokens").default(0).notNull(),
+  totalOutputTokens: int("totalOutputTokens").default(0).notNull(),
+  
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type DailyUsageSummary = typeof dailyUsageSummary.$inferSelect;
+export type InsertDailyUsageSummary = typeof dailyUsageSummary.$inferInsert;

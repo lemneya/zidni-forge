@@ -57,6 +57,13 @@
       "when": 1766703458965,
       "tag": "0007_aberrant_warlock",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1766712154715,
+      "tag": "0008_futuristic_invaders",
+      "breakpoints": true
     }
   ]
 }

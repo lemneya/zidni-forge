@@ -99,6 +99,25 @@ import {
   getTemplateStats
 } from "./services/templatesService";
 import {
+  createScaffoldedProject,
+  getUserProjects,
+  getProjectById,
+  updateProjectStatus,
+  markProjectOpened,
+  deleteProject as deleteScaffoldedProject,
+  getProjectStats as getScaffoldedProjectStats,
+  getRecentProjects
+} from "./services/scaffoldedProjectsService";
+import {
+  trackUsage,
+  getUserUsageStats,
+  getDailyUsageStats,
+  getSpendingBreakdown,
+  getCurrentMonthSpending,
+  exportUsageData,
+  type ProviderType
+} from "./services/usageAnalyticsService";
+import {
   scaffoldProject,
   listProjects,
   getProject,
@@ -1950,6 +1969,183 @@ export const appRouter = router({
     getStats: protectedProcedure.query(() => {
       return getScaffoldingStats();
     }),
+  }),
+
+  // ============================================
+  // MY PROJECTS (Database-backed)
+  // ============================================
+  myProjects: router({
+    // Create a new project from template
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string(),
+        description: z.string().optional(),
+        templateId: z.string(),
+        templateName: z.string(),
+        files: z.array(z.object({
+          path: z.string(),
+          content: z.string(),
+          language: z.string()
+        })),
+        dnaTemplates: z.array(z.string()).optional()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        return createScaffoldedProject({
+          userId: ctx.user.id,
+          name: input.name,
+          description: input.description,
+          templateId: input.templateId,
+          templateName: input.templateName,
+          files: input.files,
+          dnaTemplates: input.dnaTemplates
+        });
+      }),
+
+    // List all projects for current user
+    list: protectedProcedure
+      .input(z.object({
+        status: z.string().optional(),
+        search: z.string().optional(),
+        limit: z.number().optional(),
+        offset: z.number().optional()
+      }).optional())
+      .query(async ({ ctx, input }) => {
+        return getUserProjects(ctx.user.id, input);
+      }),
+
+    // Get a single project
+    get: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .query(async ({ ctx, input }) => {
+        const project = await getProjectById(input.projectId, ctx.user.id);
+        if (!project) {
+          throw new Error("Project not found");
+        }
+        return project;
+      }),
+
+    // Update project status
+    updateStatus: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        status: z.enum(['created', 'in_progress', 'completed', 'archived', 'deleted'])
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const success = await updateProjectStatus(input.projectId, ctx.user.id, input.status);
+        if (!success) {
+          throw new Error("Failed to update project status");
+        }
+        return { success: true };
+      }),
+
+    // Mark project as opened (for Sandbox)
+    markOpened: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        sandboxSessionId: z.number().optional()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const success = await markProjectOpened(input.projectId, ctx.user.id, input.sandboxSessionId);
+        if (!success) {
+          throw new Error("Failed to mark project as opened");
+        }
+        return { success: true };
+      }),
+
+    // Delete a project
+    delete: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const success = await deleteScaffoldedProject(input.projectId, ctx.user.id);
+        if (!success) {
+          throw new Error("Failed to delete project");
+        }
+        return { success: true };
+      }),
+
+    // Get project statistics
+    getStats: protectedProcedure.query(async ({ ctx }) => {
+      return getScaffoldedProjectStats(ctx.user.id);
+    }),
+
+    // Get recent projects for dashboard
+    getRecent: protectedProcedure
+      .input(z.object({ limit: z.number().optional() }).optional())
+      .query(async ({ ctx, input }) => {
+        return getRecentProjects(ctx.user.id, input?.limit);
+      }),
+  }),
+
+  // ============================================
+  // USAGE ANALYTICS
+  // ============================================
+  analytics: router({
+    // Track a usage event
+    track: protectedProcedure
+      .input(z.object({
+        providerType: z.enum(['llm', 'voice', 'image', 'video', 'music', 'execution']),
+        providerId: z.string(),
+        providerName: z.string(),
+        operation: z.string(),
+        inputTokens: z.number().optional(),
+        outputTokens: z.number().optional(),
+        durationMs: z.number().optional(),
+        costUsd: z.number(),
+        projectId: z.number().optional(),
+        generationId: z.number().optional(),
+        status: z.enum(['success', 'error', 'pending']).optional(),
+        errorMessage: z.string().optional(),
+        metadata: z.record(z.string(), z.any()).optional()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        return trackUsage({
+          userId: ctx.user.id,
+          ...input
+        });
+      }),
+
+    // Get usage statistics
+    getStats: protectedProcedure
+      .input(z.object({
+        startDate: z.date().optional(),
+        endDate: z.date().optional(),
+        providerType: z.enum(['llm', 'voice', 'image', 'video', 'music', 'execution']).optional()
+      }).optional())
+      .query(async ({ ctx, input }) => {
+        return getUserUsageStats(ctx.user.id, input);
+      }),
+
+    // Get daily stats for charts
+    getDailyStats: protectedProcedure
+      .input(z.object({ days: z.number().optional() }).optional())
+      .query(async ({ ctx, input }) => {
+        return getDailyUsageStats(ctx.user.id, input?.days);
+      }),
+
+    // Get spending breakdown
+    getSpendingBreakdown: protectedProcedure
+      .input(z.object({
+        startDate: z.date().optional(),
+        endDate: z.date().optional()
+      }).optional())
+      .query(async ({ ctx, input }) => {
+        return getSpendingBreakdown(ctx.user.id, input?.startDate, input?.endDate);
+      }),
+
+    // Get current month spending
+    getCurrentMonthSpending: protectedProcedure.query(async ({ ctx }) => {
+      return getCurrentMonthSpending(ctx.user.id);
+    }),
+
+    // Export usage data
+    export: protectedProcedure
+      .input(z.object({
+        startDate: z.date().optional(),
+        endDate: z.date().optional()
+      }).optional())
+      .query(async ({ ctx, input }) => {
+        return exportUsageData(ctx.user.id, input?.startDate, input?.endDate);
+      }),
   }),
 });
 

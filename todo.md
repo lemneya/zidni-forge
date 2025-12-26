@@ -377,3 +377,36 @@
 - [x] Add "Create Project" button to template detail dialog
 - [x] Scaffold dialog with project name/description
 - [x] 163 tests passing
+
+
+## My Projects & Analytics (COMPLETED)
+
+### My Projects Page
+- [x] Create /my-projects route
+- [x] List all scaffolded projects with status (grid/list view)
+- [x] Show project metadata (template, created date, files count)
+- [x] Add "Open in Sandbox" button
+- [x] Add "Delete Project" functionality with confirmation
+- [x] Project search and filtering by status
+- [x] Project stats (total, active, completed, archived)
+- [x] Mark as complete/archive actions
+
+### Sandbox Integration
+- [x] Auto-redirect to Sandbox after clicking "Open in Sandbox"
+- [x] Track project via URL params (?projectId=)
+- [x] Track last opened time (markOpened mutation)
+- [x] Link Sandbox session to project
+
+### Usage Analytics
+- [x] Create analytics database schema (usageAnalytics, dailyUsageSummary)
+- [x] Track API calls per provider type (llm, voice, image, video, music, execution)
+- [x] Track generation costs over time
+- [x] Build analytics dashboard UI (/analytics)
+- [x] Show spending breakdown by provider with percentages
+- [x] Display usage by type with icons
+- [x] Top providers ranking
+- [x] Recent activity feed
+- [x] Export analytics data as JSON
+- [x] Current month spending display
+- [x] Time range selector (7/30/90 days)
+- [x] 163 tests passing
