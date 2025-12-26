@@ -22,6 +22,7 @@ import {
   type AuditRole
 } from "./_core/auditLog";
 import { getAccessLevel, isOwner, hasAdminAccess } from "./_core/allowlist";
+import { alertGenerationFailed, alertApiKeyChange, alertAllowlistChange } from "./_core/auditAlert";
 import { exportAuditLogs, auditLogsToCSV, getAuditStats } from "./_core/auditExport";
 import { createGatekeeper, validateChanges, analyzePrompt } from "./services/constitutionalGatekeeper";
 import { createBlockAssembler, BLOCK_TEMPLATES } from "./services/blockAssembler";
@@ -643,6 +644,16 @@ export const appRouter = router({
             errorMessage,
             ctx.requestId
           ).catch(err => console.error('Audit log error:', err));
+          
+          // Gate 5: Send real-time alert for generation failure
+          alertGenerationFailed({
+            requestId: ctx.requestId,
+            userId: ctx.user.id,
+            openIdMasked: ctx.user.openId.substring(0, 8) + '...',
+            errorCode: 'GENERATION_ERROR',
+            errorMessage,
+            metadata: { projectId: input.projectId },
+          }).catch(err => console.error('Alert error:', err));
           
           throw error;
         }
@@ -1372,6 +1383,14 @@ export const appRouter = router({
           ctx.requestId
         ).catch(err => console.error('Audit log error:', err));
         
+        // Gate 5: Send real-time alert for API key change
+        alertApiKeyChange({
+          requestId: ctx.requestId,
+          userId: ctx.user.id,
+          openIdMasked: ctx.user.openId.substring(0, 8) + '...',
+          metadata: { changeType: 'add', provider: input.provider },
+        }).catch(err => console.error('Alert error:', err));
+        
         return {
           id: keyId,
           isValid: testResult.valid,
@@ -1427,6 +1446,14 @@ export const appRouter = router({
           ctx.requestId
         ).catch(err => console.error('Audit log error:', err));
         
+        // Gate 5: Send real-time alert for API key change
+        alertApiKeyChange({
+          requestId: ctx.requestId,
+          userId: ctx.user.id,
+          openIdMasked: ctx.user.openId.substring(0, 8) + '...',
+          metadata: { changeType: 'update', provider: existingKey.provider },
+        }).catch(err => console.error('Alert error:', err));
+        
         return { success: true };
       }),
 
@@ -1450,6 +1477,14 @@ export const appRouter = router({
             'delete',
             ctx.requestId
           ).catch(err => console.error('Audit log error:', err));
+          
+          // Gate 5: Send real-time alert for API key change
+          alertApiKeyChange({
+            requestId: ctx.requestId,
+            userId: ctx.user.id,
+            openIdMasked: ctx.user.openId.substring(0, 8) + '...',
+            metadata: { changeType: 'delete', provider: existingKey.provider },
+          }).catch(err => console.error('Alert error:', err));
         }
         
         return { success: true };

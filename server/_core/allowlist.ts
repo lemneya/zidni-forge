@@ -13,7 +13,8 @@
  */
 
 import { ENV } from './env';
-import { logAuthSuccess, logAuthDenied, type AuditRole } from './auditLog';
+import { logAuthSuccess, logAuthDenied, type AuditRole, extractIp, maskOpenId } from './auditLog';
+import { alertAuthDenied } from './auditAlert';
 import { getRequestId } from './requestId';
 import type { Request } from 'express';
 
@@ -226,6 +227,18 @@ export function logAccessAttempt(
     // Log denied auth (403)
     logAuthDenied(openId, reason || 'Unknown reason', req).catch(err => {
       console.error('Failed to write auth denied audit log:', err);
+    });
+    
+    // Gate 5: Send real-time alert to owner for AUTH_DENIED
+    alertAuthDenied({
+      requestId,
+      openIdMasked: maskOpenId(openId) || 'anonymous',
+      ip: extractIp(req) || undefined,
+      errorCode: '403',
+      errorMessage: reason || 'Access denied',
+      metadata: { endpoint },
+    }).catch(err => {
+      console.error('Failed to send auth denied alert:', err);
     });
   }
 }

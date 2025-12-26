@@ -954,3 +954,15 @@
 - [x] No "no-request-id" events - every request gets requestId
 - [ ] All tests pass
 - [ ] RC checkpoint saved
+
+
+## Gate 5: Real-time Audit Alerts
+- [x] Create audit alert service with rate limiting
+- [x] Implement deduplication (same event type within window)
+- [x] Wire AUTH_DENIED alerts (owner-only)
+- [x] Wire GENERATION_FAILED alerts (owner-only)
+- [x] Wire API_KEY_CHANGE alerts (owner-only)
+- [x] Wire ALLOWLIST_CHANGE alerts (owner-only)
+- [x] Behavioral proof with requestId correlation
+- [ ] All tests pass
+- [ ] RC checkpoint saved
