@@ -26,6 +26,7 @@ import Agent from "./pages/Agent";
 import Leaderboard from "./pages/Leaderboard";
 import MultiAgent from "./pages/MultiAgent";
 import VoiceCloning from "./pages/VoiceCloning";
+import Compare from "./pages/Compare";
 
 function Router() {
   return (
@@ -52,6 +53,7 @@ function Router() {
       <Route path="/leaderboard" component={Leaderboard} />
       <Route path="/multi-agent" component={MultiAgent} />
       <Route path="/voice-cloning" component={VoiceCloning} />
+      <Route path="/compare" component={Compare} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

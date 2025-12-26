@@ -28,7 +28,8 @@ import {
   Bot,
   Trophy,
   UsersRound,
-  Mic
+  Mic,
+  Scale
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -181,6 +182,12 @@ export default function Dashboard() {
             <div className="nav-item">
               <Mic className="w-5 h-5" />
               <span>Voice Cloning</span>
+            </div>
+          </Link>
+          <Link href="/compare">
+            <div className="nav-item">
+              <Scale className="w-5 h-5" />
+              <span>Compare Tools</span>
             </div>
           </Link>
         </nav>

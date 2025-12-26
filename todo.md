@@ -614,3 +614,50 @@
 - [x] Agent task history tests (sessions, patterns, filtering)
 - [x] Voice cloning tests (profiles, samples, assignment, languages)
 
+
+
+## Interactive Comparison Website (COMPLETED)
+
+### Comparison Data & Service
+- [x] Create competitor data service (competitorComparisonService.ts)
+- [x] Include pricing, features, pros/cons for 9 platforms
+- [x] Add use case recommendations data (10 use cases)
+- [x] Platform categories: IDE Assistant, App Builder, Autonomous Agent
+
+### Interactive Comparison Page
+- [x] Build main comparison page (/compare)
+- [x] Create filterable/sortable comparison table
+- [x] Add feature category filters (3 categories)
+- [x] Highlight Zidni Forge advantages with "Our Pick" badge
+- [x] Expandable platform cards with pros/cons/unique features
+
+### Side-by-Side Comparator
+- [x] Build platform selector (pick any 2)
+- [x] Show detailed feature comparison (15 features)
+- [x] Visual indicators for winner per category (green/blue highlighting)
+- [x] Summary cards with best-for and unique features
+
+### Use Case Matcher
+- [x] Create questionnaire flow (4 questions)
+- [x] Match answers to best platform
+- [x] Show personalized recommendations with alternatives
+- [x] Quick reference grid for 10 common use cases
+
+### Pricing Calculator
+- [x] Input usage parameters (platform, tier, team size)
+- [x] Calculate estimated monthly cost with slider
+- [x] Full pricing comparison table across all platforms
+- [x] Best Value badge for Zidni Forge
+
+### Features Matrix
+- [x] Complete feature matrix tab
+- [x] All 15 features across all 9 platforms
+- [x] Check/X visual indicators
+
+### Testing
+- [x] All 265 tests passing
+- [x] Competitor comparison service tests (32 tests)
+- [x] Platform data validation
+- [x] Price calculation tests
+- [x] Feature comparison tests
+- [x] Competitive advantage verification
