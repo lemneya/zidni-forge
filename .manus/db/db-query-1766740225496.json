@@ -1,0 +1,20 @@
+{
+  "query": "SELECT id, timestamp, userId, auditAction, resourceType, resourceId, requestId, auditStatus FROM audit_logs WHERE requestId = '1c2d3701-95eb-466c-910d-b141c13e5850' AND auditAction = 'PROJECT_CREATE';",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2PnZkskDbUWYSUR.59c15d09dccb --database AAMxkyQeBBAbzVRPZ7ubE3 --execute SELECT id, timestamp, userId, auditAction, resourceType, resourceId, requestId, auditStatus FROM audit_logs WHERE requestId = '1c2d3701-95eb-466c-910d-b141c13e5850' AND auditAction = 'PROJECT_CREATE';",
+  "rows": [
+    {
+      "id": "19",
+      "timestamp": "2025-12-26 09:05:46",
+      "userId": "1",
+      "auditAction": "PROJECT_CREATE",
+      "resourceType": "project",
+      "resourceId": "30001",
+      "requestId": "1c2d3701-95eb-466c-910d-b141c13e5850",
+      "auditStatus": "success"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\ttimestamp\tuserId\tauditAction\tresourceType\tresourceId\trequestId\tauditStatus\n19\t2025-12-26 09:05:46\t1\tPROJECT_CREATE\tproject\t30001\t1c2d3701-95eb-466c-910d-b141c13e5850\tsuccess\n",
+  "stderr": "",
+  "execution_time_ms": 61
+}

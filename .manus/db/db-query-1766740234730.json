@@ -1,0 +1,37 @@
+{
+  "query": "SELECT id, timestamp, auditAction, resourceType, resourceId, requestId, auditStatus FROM audit_logs WHERE requestId = '9804e450-6897-4047-891e-9227ae83c7c2' ORDER BY id ASC;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2PnZkskDbUWYSUR.59c15d09dccb --database AAMxkyQeBBAbzVRPZ7ubE3 --execute SELECT id, timestamp, auditAction, resourceType, resourceId, requestId, auditStatus FROM audit_logs WHERE requestId = '9804e450-6897-4047-891e-9227ae83c7c2' ORDER BY id ASC;",
+  "rows": [
+    {
+      "id": "22",
+      "timestamp": "2025-12-26 09:06:09",
+      "auditAction": "AUTH_LOGIN",
+      "resourceType": "auth",
+      "resourceId": "NULL",
+      "requestId": "9804e450-6897-4047-891e-9227ae83c7c2",
+      "auditStatus": "success"
+    },
+    {
+      "id": "23",
+      "timestamp": "2025-12-26 09:06:09",
+      "auditAction": "GENERATION_REQUEST",
+      "resourceType": "generation",
+      "resourceId": "0",
+      "requestId": "9804e450-6897-4047-891e-9227ae83c7c2",
+      "auditStatus": "success"
+    },
+    {
+      "id": "24",
+      "timestamp": "2025-12-26 09:06:14",
+      "auditAction": "GENERATION_RESULT",
+      "resourceType": "generation",
+      "resourceId": "30001",
+      "requestId": "9804e450-6897-4047-891e-9227ae83c7c2",
+      "auditStatus": "success"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\ttimestamp\tauditAction\tresourceType\tresourceId\trequestId\tauditStatus\n22\t2025-12-26 09:06:09\tAUTH_LOGIN\tauth\tNULL\t9804e450-6897-4047-891e-9227ae83c7c2\tsuccess\n23\t2025-12-26 09:06:09\tGENERATION_REQUEST\tgeneration\t0\t9804e450-6897-4047-891e-9227ae83c7c2\tsuccess\n24\t2025-12-26 09:06:14\tGENERATION_RESULT\tgeneration\t30001\t9804e450-6897-4047-891e-9227ae83c7c2\tsuccess\n",
+  "stderr": "",
+  "execution_time_ms": 55
+}

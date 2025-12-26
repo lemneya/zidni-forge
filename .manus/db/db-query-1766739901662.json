@@ -1,0 +1,9 @@
+{
+  "query": "CREATE INDEX idx_audit_timestamp ON audit_logs(timestamp);\nCREATE INDEX idx_audit_user_timestamp ON audit_logs(userId, timestamp);\nCREATE INDEX idx_audit_request_id ON audit_logs(requestId);\nCREATE INDEX idx_audit_action_timestamp ON audit_logs(auditAction, timestamp);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2PnZkskDbUWYSUR.59c15d09dccb --database AAMxkyQeBBAbzVRPZ7ubE3 --execute CREATE INDEX idx_audit_timestamp ON audit_logs(timestamp);\nCREATE INDEX idx_audit_user_timestamp ON audit_logs(userId, timestamp);\nCREATE INDEX idx_audit_request_id ON audit_logs(requestId);\nCREATE INDEX idx_audit_action_timestamp ON audit_logs(auditAction, timestamp);",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 1855
+}

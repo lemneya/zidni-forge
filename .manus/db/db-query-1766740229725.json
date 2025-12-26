@@ -1,0 +1,19 @@
+{
+  "query": "SELECT id, name, description, stack, status, userId, createdAt FROM projects WHERE id = 30001;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2PnZkskDbUWYSUR.59c15d09dccb --database AAMxkyQeBBAbzVRPZ7ubE3 --execute SELECT id, name, description, stack, status, userId, createdAt FROM projects WHERE id = 30001;",
+  "rows": [
+    {
+      "id": "30001",
+      "name": "Gate3 Audit Test Project",
+      "description": "Testing audit trail for Gate 3 evidence",
+      "stack": "flutter",
+      "status": "active",
+      "userId": "1",
+      "createdAt": "2025-12-26 09:05:46"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tname\tdescription\tstack\tstatus\tuserId\tcreatedAt\n30001\tGate3 Audit Test Project\tTesting audit trail for Gate 3 evidence\tflutter\tactive\t1\t2025-12-26 09:05:46\n",
+  "stderr": "",
+  "execution_time_ms": 62
+}
