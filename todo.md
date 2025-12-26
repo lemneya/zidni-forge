@@ -564,3 +564,53 @@
 - [x] Memory export/import tests (validation, versioning, merge)
 - [x] Multi-agent collaboration tests (task decomposition, communication)
 - [x] Agent scoring tests (metrics, Elo rating, benchmarks)
+
+
+## Agent Metrics & History Features (COMPLETED)
+
+### Real LLM Metrics Tracking
+- [x] Create llmMetricsService.ts for tracking generation metrics
+- [x] Track Time to First Token (TTFT) per generation
+- [x] Track Tokens Per Second (TPS) throughput
+- [x] Track end-to-end latency
+- [x] Track token usage (input/output)
+- [x] Track cost per generation (with provider-specific pricing)
+- [x] Track success/failure rates
+- [x] Aggregated metrics per agent (getAgentMetrics)
+- [x] Connect metrics to leaderboard scoring
+- [x] Leaderboard rankings by speed, accuracy, efficiency
+- [x] Usage trend detection (up/down/stable)
+- [x] First-try success rate calculation
+
+### Agent Task History
+- [x] Create agentTaskHistoryService.ts
+- [x] Store completed multi-agent sessions (TaskSession model)
+- [x] Track task decomposition patterns (TaskPattern model)
+- [x] Store agent assignments and outcomes (AgentAssignment model)
+- [x] Task step tracking with status, timing, dependencies
+- [x] Session filtering (status, date range, tags, search)
+- [x] Default patterns for e-commerce, dashboard, chat
+- [x] Pattern matching by project type
+- [x] Session statistics and agent performance aggregation
+- [x] Export session/all sessions as JSON
+- [x] Learn patterns from successful sessions
+
+### Voice Cloning Integration
+- [x] Create voiceCloningService.ts
+- [x] Voice profile management (create, update, delete)
+- [x] Sample upload with validation (format, size, duration)
+- [x] Audio duration calculation
+- [x] Cloning progress tracking (5 stages: uploading, analyzing, training, validating, finalizing)
+- [x] Voice assignment to agents
+- [x] Default voice setting
+- [x] Support 12 languages with accents
+- [x] Voice statistics and language distribution
+- [x] Create VoiceCloning.tsx page (/voice-cloning)
+- [x] Add navigation link in Dashboard
+
+### Testing
+- [x] All 233 tests passing
+- [x] LLM metrics tracking tests (generation, aggregation, leaderboard)
+- [x] Agent task history tests (sessions, patterns, filtering)
+- [x] Voice cloning tests (profiles, samples, assignment, languages)
+

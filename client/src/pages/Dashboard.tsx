@@ -27,7 +27,8 @@ import {
   BarChart3,
   Bot,
   Trophy,
-  UsersRound
+  UsersRound,
+  Mic
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -174,6 +175,12 @@ export default function Dashboard() {
             <div className="nav-item">
               <Trophy className="w-5 h-5" />
               <span>Leaderboard</span>
+            </div>
+          </Link>
+          <Link href="/voice-cloning">
+            <div className="nav-item">
+              <Mic className="w-5 h-5" />
+              <span>Voice Cloning</span>
             </div>
           </Link>
         </nav>
