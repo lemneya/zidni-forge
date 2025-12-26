@@ -24,7 +24,8 @@ import {
   Terminal,
   LayoutTemplate,
   FolderOpen,
-  BarChart3
+  BarChart3,
+  Bot
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -153,6 +154,12 @@ export default function Dashboard() {
             <div className="nav-item">
               <BarChart3 className="w-5 h-5" />
               <span>Analytics</span>
+            </div>
+          </Link>
+          <Link href="/agent">
+            <div className="nav-item">
+              <Bot className="w-5 h-5" />
+              <span>Zidni Agent</span>
             </div>
           </Link>
         </nav>

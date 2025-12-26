@@ -410,3 +410,68 @@
 - [x] Current month spending display
 - [x] Time range selector (7/30/90 days)
 - [x] 163 tests passing
+
+
+## Autonomous Web Agent (Zidni Agent)
+
+### Agent Architecture
+- [ ] Design agent state machine (idle, planning, executing, reviewing, reporting)
+- [ ] Create agent knowledge base with full Zidni Forge documentation
+- [ ] Define command protocol for user and Council inputs
+- [ ] Design task decomposition system
+- [ ] Create agent memory (short-term and long-term)
+
+### Agent Service
+- [ ] Build core agent service with task queue
+- [ ] Implement Zidni Forge knowledge base (all features, APIs, patterns)
+- [ ] Create autonomous task planner
+- [ ] Implement step-by-step execution engine
+- [ ] Add progress tracking and reporting
+- [ ] Create rollback capability for failed tasks
+
+### Web Browsing Capabilities
+- [ ] Implement web search integration
+- [ ] Add page content extraction
+- [ ] Create screenshot capture for visual context
+- [ ] Implement form filling and interaction
+- [ ] Add research synthesis (combine multiple sources)
+
+### Council Integration
+- [ ] Connect agent to Council of Five for oversight
+- [ ] Require Council approval for major decisions
+- [ ] Implement Council review checkpoints
+- [ ] Add agent reporting to Council
+- [ ] Create Council override commands
+
+### Agent UI
+- [ ] Build Agent Control page (/agent)
+- [ ] Create chat interface for commands
+- [ ] Add task progress visualization
+- [ ] Show agent thought process/reasoning
+- [ ] Display Council oversight status
+- [ ] Add emergency stop button
+
+### Testing
+- [ ] Test autonomous app building workflow
+- [ ] Test Council integration
+- [ ] Test web research capabilities
+
+
+## Autonomous Web Agent - COMPLETED
+
+- [x] Agent architecture with knowledge base (docs/AGENT_ARCHITECTURE.md)
+- [x] Command system (build, research, fix, explain, stop, approve, reject, status, help)
+- [x] Autonomous agent service (autonomousAgentService.ts)
+- [x] Zidni Forge knowledge base (platform features, tools, capabilities)
+- [x] Task decomposition engine (TaskPlan, TaskStep)
+- [x] Web browsing service (webBrowsingService.ts)
+- [x] Research conductor (quick/standard/deep modes)
+- [x] Code example finder and solution comparison
+- [x] Council integration (agentCouncilIntegration.ts)
+- [x] Approval workflows and user override
+- [x] Agent Control page (/agent)
+- [x] Chat interface with message history
+- [x] Task progress panel with step status
+- [x] Quick action buttons (Build, Research, Fix, Help)
+- [x] Session management
+- [x] All 163 tests passing

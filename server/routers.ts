@@ -40,6 +40,33 @@ import {
   type AutoFixSession
 } from "./services/autoFixService";
 import {
+  createAgentSession,
+  getAgentSession,
+  processCommand,
+  executeNextStep,
+  getKnowledgeBase,
+  listUserSessions,
+  endAgentSession,
+  type UserCommand,
+  type AgentState
+} from "./services/autonomousAgentService";
+import {
+  searchWeb,
+  readPage,
+  conductResearch,
+  findCodeExamples,
+  compareSolutions
+} from "./services/webBrowsingService";
+import {
+  requestCouncilReview,
+  conductCouncilReview,
+  requiresCouncilApproval,
+  getPendingReviews,
+  getCompletedReviews,
+  overrideCouncilDecision,
+  getReviewStatistics
+} from "./services/agentCouncilIntegration";
+import {
   createGenerationHistory,
   createIteration,
   updateGenerationStatus,
@@ -2146,6 +2173,132 @@ export const appRouter = router({
       .query(async ({ ctx, input }) => {
         return exportUsageData(ctx.user.id, input?.startDate, input?.endDate);
       }),
+  }),
+
+  // ============================================
+  // AUTONOMOUS AGENT (ZIDNI AGENT)
+  // ============================================
+  agent: router({
+    // Create a new agent session
+    createSession: protectedProcedure.mutation(async ({ ctx }) => {
+      return createAgentSession(String(ctx.user.id));
+    }),
+
+    // Get an existing session
+    getSession: protectedProcedure
+      .input(z.object({ sessionId: z.string() }))
+      .query(async ({ input }) => {
+        return getAgentSession(input.sessionId);
+      }),
+
+    // Process a command
+    processCommand: protectedProcedure
+      .input(z.object({
+        sessionId: z.string(),
+        command: z.object({
+          type: z.enum(['build', 'research', 'fix', 'explain', 'stop', 'approve', 'reject', 'status', 'help']),
+          target: z.string().optional(),
+          parameters: z.record(z.string(), z.unknown()).optional(),
+          priority: z.enum(['low', 'normal', 'high', 'urgent']).optional()
+        })
+      }))
+      .mutation(async ({ input }) => {
+        return processCommand(input.sessionId, input.command as UserCommand);
+      }),
+
+    // Execute next step in plan
+    executeStep: protectedProcedure
+      .input(z.object({ sessionId: z.string() }))
+      .mutation(async ({ input }) => {
+        return executeNextStep(input.sessionId);
+      }),
+
+    // Get knowledge base
+    getKnowledge: publicProcedure.query(async () => {
+      return getKnowledgeBase();
+    }),
+
+    // List user sessions
+    listSessions: protectedProcedure.query(async ({ ctx }) => {
+      return listUserSessions(String(ctx.user.id));
+    }),
+
+    // End a session
+    endSession: protectedProcedure
+      .input(z.object({ sessionId: z.string() }))
+      .mutation(async ({ input }) => {
+        return endAgentSession(input.sessionId);
+      }),
+
+    // Web browsing capabilities
+    search: protectedProcedure
+      .input(z.object({
+        query: z.string(),
+        maxResults: z.number().optional()
+      }))
+      .query(async ({ input }) => {
+        return searchWeb(input.query, input.maxResults);
+      }),
+
+    readPage: protectedProcedure
+      .input(z.object({ url: z.string() }))
+      .query(async ({ input }) => {
+        return readPage(input.url);
+      }),
+
+    research: protectedProcedure
+      .input(z.object({
+        query: z.string(),
+        depth: z.enum(['quick', 'standard', 'deep']).optional()
+      }))
+      .mutation(async ({ input }) => {
+        return conductResearch(input.query, input.depth);
+      }),
+
+    findCodeExamples: protectedProcedure
+      .input(z.object({
+        query: z.string(),
+        language: z.string()
+      }))
+      .query(async ({ input }) => {
+        return findCodeExamples(input.query, input.language);
+      }),
+
+    compareSolutions: protectedProcedure
+      .input(z.object({
+        topic: z.string(),
+        options: z.array(z.string())
+      }))
+      .mutation(async ({ input }) => {
+        return compareSolutions(input.topic, input.options);
+      }),
+
+    // Council integration
+    getPendingReviews: protectedProcedure
+      .input(z.object({ sessionId: z.string() }))
+      .query(async ({ input }) => {
+        return getPendingReviews(input.sessionId);
+      }),
+
+    getCompletedReviews: protectedProcedure
+      .input(z.object({ sessionId: z.string() }))
+      .query(async ({ input }) => {
+        return getCompletedReviews(input.sessionId);
+      }),
+
+    overrideDecision: protectedProcedure
+      .input(z.object({
+        requestId: z.string(),
+        override: z.enum(['approve', 'reject']),
+        reason: z.string()
+      }))
+      .mutation(async ({ input }) => {
+        return overrideCouncilDecision(input.requestId, input.override, input.reason);
+      }),
+
+    getReviewStats: protectedProcedure.query(async () => {
+      return getReviewStatistics();
+    }),
   }),
 });
 
