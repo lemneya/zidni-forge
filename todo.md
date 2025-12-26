@@ -724,3 +724,54 @@
 - [x] Agent operation tests
 - [x] Hassania linguistic marker tests
 - [x] Integration workflow tests
+
+
+## Dialect Lab Data Collection Enhancements (COMPLETED)
+
+### Real Data Source Connections
+- [x] Create dataSourceConnectorService.ts
+- [x] Implement Twitter/X API integration for Hassania tweets
+- [x] Implement YouTube API for comment extraction
+- [x] Add news site scraper for Mauritanian news
+- [x] Reddit API for r/mauritania posts
+- [x] Radio Mauritanie transcript integration
+- [x] Create rate limiting and quota management
+- [x] Add source authentication handling
+- [x] Hassania search terms (keywords, hashtags, accounts, locations)
+
+### Manual Entry Form
+- [x] Create manualEntryService.ts with full entry management
+- [x] Support single sentence entry with RTL support
+- [x] Support bulk paste (multiple lines with newline splitting)
+- [x] Add dialect marker highlighting (interrogatives, temporals, verbs, particles)
+- [x] Include confidence self-rating (native, fluent, intermediate, learning)
+- [x] Add category tagging (conversation, proverb, poetry, news, instruction, story)
+- [x] Store with native speaker flag and auto-validation
+- [x] Entry templates for common phrases
+
+### MiniMax Voice Transcription
+- [x] Create voiceTranscriptionService.ts
+- [x] Create voice recording component with Web Audio API
+- [x] Audio level visualization during recording
+- [x] Support audio file upload (mp3, wav, m4a, webm, ogg)
+- [x] Support direct microphone recording with pause/resume
+- [x] Auto-detect Hassania dialect with confidence scoring
+- [x] Display transcription with edit capability
+- [x] Segment-level timestamps
+- [x] Link audio to text for training pairs
+- [x] JSONL export for OpenAI fine-tuning
+
+### UI Pages
+- [x] Create /data-collection page with 3 tabs
+- [x] Data Sources tab with connection status and collection controls
+- [x] Manual Entry tab with form, templates, and marker detection
+- [x] Voice Recording tab with waveform and transcription
+- [x] Add route to App.tsx
+
+### Testing
+- [x] All 358 tests passing
+- [x] 46 data collection specific tests
+- [x] Data source connector tests
+- [x] Manual entry validation tests
+- [x] Voice transcription flow tests
+- [x] Hassania marker detection tests
