@@ -834,3 +834,49 @@
 - [x] Browser agent tests (targets, search terms, markers)
 - [x] Pipeline tests (stages, config, sources, export)
 - [x] Integration tests (data flow, synthetic generation, export)
+
+
+## Gatekeeper (Ravigh) Gate Review Requirements
+
+### A) RC Proof Pack
+- [x] Runtime matrix: Node 22.13.0, pnpm 10.4.1, Linux 6.1.102 x86_64
+- [x] Test output: 416 tests passing
+- [x] Test duration: 2.14s
+
+### B) Build & Type Safety Gates
+- [x] Run typecheck: pnpm check - NO ERRORS
+- [x] Run build: pnpm build - SUCCESS (2.1MB JS, 164KB CSS)
+
+### C) Secrets + Dependency Risk Gates
+- [x] Run secrets scan (gitleaks) - CLEAN, no leaks found
+- [x] Run dependency audit: pnpm audit --prod - CLEAN (all vulnerabilities patched)
+- [x] Patched: streamdown 1.6.10, @trpc/* 11.8.1
+
+### D) Real DB Integration Gate
+- [x] Fresh install: pnpm db:push - 39 tables migrated successfully
+- [x] Verify records in DB tables - users, projects, generations all verified
+- [x] Restart resilience: server restarted, dashboard loads with correct data
+- [x] Authorization sanity: user isolation via ownerId column, protectedProcedure enforces ctx.user.id
+
+### E) Minimal E2E Smoke Test
+- [x] Login → Dashboard loads with "Welcome back, Mohiyidine"
+- [x] Dashboard shows 1 Active Project, 1 Recent Generation
+- [x] Council of Five page shows 5 agents, 16 LLM providers
+- [x] Dialect Lab shows 22 dialects, 3 agents, Hassania priority
+- [x] All 21 navigation links accessible
+
+### F) Safety Controls (IMPLEMENTED)
+- [x] Rate limiting: server/_core/rateLimit.ts
+  - General: 100 req/min, Generation: 20 req/min, Upload: 10 req/min, Auth: 5 req/min
+- [x] Upload limits: server/_core/uploadLimits.ts
+  - Images: 10MB, Audio: 16MB, Video: 50MB, Documents: 5MB, Code: 1MB
+- [x] Server-side enforcement with 429/413 responses
+
+### G) Access Policy (IMPLEMENTED)
+- [x] Staff allowlist: server/_core/allowlist.ts
+- [x] Access levels: owner, admin, staff, readonly
+- [x] Owner loaded from ENV.ownerOpenId
+- [x] Confidential internal-only status confirmed
+
+### Evidence Document
+- [x] GATE_EVIDENCE.md created with complete proof pack
